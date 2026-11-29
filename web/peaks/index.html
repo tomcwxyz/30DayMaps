@@ -309,6 +309,10 @@ button.order { min-height: 48px; padding: 12px 22px; font-size: 16px; flex: 0 1 
         <label class="choice" id="choiceDigital"><input type="radio" name="product" value="digital" id="prodDigital">
           <span><strong>Digital file by email</strong><span class="price" id="digitalPrice"></span></span></label>
       </div>
+      <div id="deliveryChoice" hidden><label for="deliveryRegion">Delivery region</label>
+        <select id="deliveryRegion"><option value="uk">United Kingdom</option><option value="eu">European Union</option></select></div>
+      <div id="frameChoice" hidden><label for="frameFinish">Finish</label>
+        <select id="frameFinish"><option value="">Unframed</option></select></div>
       <div class="sizes" id="sizes" role="radiogroup" aria-label="Size"></div>
       <p class="shopnote" id="shopPrice"></p>
       <p class="giving"><strong>£1 from every sale goes to Mountain Rescue</strong> — to the team closest to the mountain you pick.</p>
@@ -952,7 +956,9 @@ async function svgText() {
 
 // ---- shop (shown only when the page is served with its order API) ----------------------------
 let shop = null;
-const money = p => new Intl.NumberFormat("en-GB", { style: "currency", currency: (shop && shop.currency || "gbp").toUpperCase() }).format(p / 100);
+const deliveryMarket = () => product() !== "digital" && $("deliveryRegion").value === "eu" && shop?.eu ? shop.eu : shop;
+const selectedFrame = () => product() === "digital" ? "" : $("frameFinish").value;
+const money = p => new Intl.NumberFormat("en-GB", { style: "currency", currency: (deliveryMarket()?.currency || "gbp").toUpperCase() }).format(p / 100);
 async function loadShop() {
   if (location.protocol === "file:" || RENDER) return;
   try {
@@ -961,6 +967,12 @@ async function loadShop() {
     const c = await r.json();
     if (!c.open) return;
     shop = c;
+    $("deliveryChoice").hidden = !c.eu;
+    for (const colour of c.frameColours || []) {
+      const option = document.createElement("option");
+      option.value = colour; option.textContent = colour[0].toUpperCase() + colour.slice(1) + " wood frame";
+      $("frameFinish").append(option);
+    }
     const canPrint = Object.keys(c.sizes || {}).length > 0 && c.shipping;
     $("choicePrint").hidden = !canPrint; $("choiceDigital").hidden = !c.digital;
     $(canPrint ? "prodPrint" : "prodDigital").checked = true;
@@ -982,15 +994,22 @@ function pickSize(k) {
 function updateShop() {
   if (!shop) return;
   const ready = !!state.composed && !$("sheet").classList.contains("busy");
-  const key = $("paper").value, size = shop.sizes[key], digital = product() === "digital";
-  const post = shop.shipping && shop.shipping.price ? `+ ${money(shop.shipping.price)} delivery` : "free UK delivery";
-  $("printPrice").textContent = size ? `from ${money(Math.min(...sizeKeys().map(k => shop.sizes[k] ? shop.sizes[k].price : Infinity)))}, ${post}` : "not in this size";
-  if (shop.digital) $("digitalPrice").textContent = `${money(shop.digital.price)}, any size`;
+  const key = $("paper").value, digital = product() === "digital", market = deliveryMarket();
+  const hasFrames = sizeKeys().some(k => market.frames?.[k]);
+  $("deliveryChoice").hidden = digital || !shop.eu;
+  $("frameChoice").hidden = digital || !hasFrames;
+  if (!hasFrames) $("frameFinish").value = "";
+  const frame = selectedFrame(), sizes = frame ? market.frames : market.sizes, size = sizes[key];
+  const post = market.shipping?.price ? `+ ${money(market.shipping.price)} delivery` : market === shop ? "free UK delivery" : "free EU delivery";
+  const frameColours = {black:"#292929",natural:"#bc946d",white:"#f5f3ee"};
+  $("sheet").style.outline = frame && size && frameColours[frame] && $("viewSheet").getAttribute("aria-pressed") === "true" ? `8px solid ${frameColours[frame]}` : "";
+  $("printPrice").textContent = size ? `from ${money(Math.min(...sizeKeys().map(k => sizes[k] ? sizes[k].price : Infinity)))}, ${post}` : "not in this size";
+  if (shop.digital) $("digitalPrice").textContent = `${new Intl.NumberFormat("en-GB", {style:"currency",currency:shop.currency.toUpperCase()}).format(shop.digital.price/100)}, any size`;
   // sizes, with their prices (a print's price; the digital file is one price for all)
   const keys = sizeKeys();
   $("sizes").hidden = digital;
   $("sizes").innerHTML = keys.map(k => {
-    const p = shop.sizes[k];
+    const p = sizes[k];
     return `<button type="button" data-size="${k}" aria-pressed="${k === key}" ${p ? "" : "disabled"}>` +
       `<span>${sizeName(k)} · ${p ? money(p.price) : "not sold"}</span><small>${sizeDims(k)}</small></button>`;
   }).join("");
@@ -1007,13 +1026,13 @@ function updateShop() {
     ];
   } else if (size) {
     $("buyPrice").textContent = money(size.price);
-    $("buySub").textContent = `${sizeName(key)} print, ${sizeDims(key)} · ${shop.shipping.price ? post : "free UK delivery"}`;
+    $("buySub").textContent = `${sizeName(key)} ${frame ? frame + " framed" : "unframed"} print, ${sizeDims(key)} · ${post}`;
     $("shopPrice").textContent = "";
     $("order").textContent = "Order this print";
     facts = [
       "Giclée print on 200 gsm Enhanced Matte Art paper: smooth, matte, no optical brighteners",
-      "Printed in the UK by Prodigi and posted flat or in a tube; usually with you within a week",
-      `Unframed${state.style === "panorama" ? ", 3:1 to fit standard panoramic frames" : ", made to fit standard frames"}`,
+      market === shop ? "Printed by Prodigi for UK delivery" : "Printed by Prodigi for EU delivery",
+      frame ? `${frame[0].toUpperCase()+frame.slice(1)} wooden frame, delivered ready to hang` : `Unframed${state.style === "panorama" ? ", 3:1 to fit standard panoramic frames" : ", made to fit standard frames"}`,
       "Drawn again at full size from the same data when you order, so it matches this preview",
     ];
   } else {
@@ -1027,7 +1046,7 @@ function updateShop() {
   // the phone bar: price and the same button, always in reach
   document.body.classList.add("selling");
   $("barPrice").textContent = $("buyPrice").textContent;
-  $("barSub").textContent = digital ? "Digital file" : size ? `${sizeName(key)} print · free UK delivery` : "";
+  $("barSub").textContent = digital ? "Digital file" : size ? `${sizeName(key)} ${frame ? "framed" : "print"} · ${post}` : "";
   $("barOrder").disabled = $("order").disabled;
 }
 
@@ -1097,7 +1116,7 @@ async function order() {
   btn.disabled = true; st.classList.remove("warn"); st.textContent = "Opening the payment page…";
   try {
     const r = await fetch("api/checkout", { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ recipe: recipe(), route: state.route ? state.route.encoded : undefined, product: product() }) });
+      body: JSON.stringify({ recipe: recipe(), route: state.route ? state.route.encoded : undefined, product: product(), ...(product() === "print" ? {region: $("deliveryRegion").value, frame: selectedFrame()} : {}) }) });
     const data = await r.json().catch(() => ({}));
     if (!r.ok || !data.url) throw new Error(data.error || "The payment page couldn't be opened.");
     location.href = data.url;
@@ -1202,7 +1221,7 @@ function build() {
   $("gpxClear").onclick = () => { const a = PLACES.areas[0]; choosePlace({ lat: a.lat, lon: a.lon, name: a.title, region: a.region, area: a, names: a.names }); };
   $("order").onclick = order;
   $("barOrder").onclick = order;
-  for (const id of ["prodPrint", "prodDigital"]) $(id).addEventListener("change", updateShop);
+  for (const id of ["prodPrint", "prodDigital", "deliveryRegion", "frameFinish"]) $(id).addEventListener("change", updateShop);
   $("sizes").addEventListener("click", e => { const b = e.target.closest("button[data-size]"); if (b) pickSize(b.dataset.size); });
   const setView = wall => {
     state.wall = wall;
