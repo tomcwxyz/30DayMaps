@@ -68,5 +68,69 @@
     "shipping_method": "Standard"
   },
   "note": "Printed to order. Personalised prints can't be returned unless they arrive faulty or damaged.",
-  "digital_note": "Your file is made for you and emailed straight away. By paying you agree to that, and that you lose the 14-day right to cancel once it's sent."
+  "digital_note": "Your file is made for you and emailed straight away. By paying you agree to that, and that you lose the 14-day right to cancel once it's sent.",
+  "frames": {
+    "enabled": false,
+    "colours": [
+      "black",
+      "natural",
+      "white"
+    ],
+    "sizes": {
+      "A4": {
+        "label": "A4 framed fine art print",
+        "price": 4500,
+        "prodigi_sku": "GLOBAL-CFP-A4"
+      },
+      "A3": {
+        "label": "A3 framed fine art print",
+        "price": 5500,
+        "prodigi_sku": "GLOBAL-CFP-A3"
+      },
+      "A2": {
+        "label": "A2 framed fine art print",
+        "price": 7500,
+        "prodigi_sku": "GLOBAL-CFP-A2"
+      }
+    }
+  },
+  "eu": {
+    "enabled": false,
+    "currency": "eur",
+    "countries": [
+      "AT",
+      "BE",
+      "BG",
+      "HR",
+      "CY",
+      "CZ",
+      "DK",
+      "EE",
+      "FI",
+      "FR",
+      "DE",
+      "GR",
+      "HU",
+      "IE",
+      "IT",
+      "LV",
+      "LT",
+      "LU",
+      "MT",
+      "NL",
+      "PL",
+      "PT",
+      "RO",
+      "SK",
+      "SI",
+      "ES",
+      "SE"
+    ],
+    "shipping": {
+      "label": "EU delivery",
+      "price": null
+    },
+    "sizes": {},
+    "frame_prices": {}
+  }
 }
