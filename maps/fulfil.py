@@ -235,7 +235,7 @@ def order_payload(order: Order, sku: str, method: str, file_url: str) -> dict:
             "merchantReference": f"{order.shop}-print",
             "sku": sku,
             "copies": 1,
-            "sizing": "fillPrintArea",
+            "sizing": "fitPrintArea" if order.frame else "fillPrintArea",
             **({"attributes": {"color": order.frame}} if order.frame else {}),
             "assets": [{"printArea": "default", "url": file_url}],
         }],
