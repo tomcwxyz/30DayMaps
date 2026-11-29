@@ -598,3 +598,19 @@ def test_shipped_peaks_order_deletes_its_check_crops_too():
     deleted = [p for c, a in log if c == "del" for p in a]
     assert "orders/pi_3Abcdefgh12345678-print.png" in deleted
     assert {f"orders/pi_3Abcdefgh12345678-check-{n}.png" for n in ("list", "title", "labels")} <= set(deleted)
+
+
+def test_framed_peaks_order_uses_frame_sku_and_colour():
+    s = peaks_session()
+    s["metadata"]["frame"] = "natural"
+    order = fulfil.order_from_session(s)
+    shop = fulfil.load_shop(fulfil.SHOP_FILES["peaks"])
+    assert order.frame == "natural"
+    sku = fulfil.order_sku(shop, order)
+    assert sku == shop["frames"]["sizes"][fulfil.paper_of(order)]["prodigi_sku"]
+    item = fulfil.order_payload(order, sku, "Standard", "https://example.com/image")["items"][0]
+    assert item["attributes"] == {"color": "natural"}
+    assert "natural frame" in fulfil.order_paper_label(shop, order)
+    s["metadata"]["frame"] = "unknown"
+    with pytest.raises(fulfil.FulfilError, match="Frame colour"):
+        fulfil.order_sku(shop, fulfil.order_from_session(s))
