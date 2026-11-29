@@ -115,6 +115,23 @@ def sku_for(shop: dict, paper: str) -> str:
     return sku
 
 
+def order_sku(shop: dict, order: "Order") -> str:
+    paper = paper_of(order)
+    if not order.frame:
+        return sku_for(shop, paper)
+    frames = shop.get("frames") or {}
+    sku = (frames.get("sizes", {}).get(paper) or {}).get("prodigi_sku")
+    if order.frame not in frames.get("colours", []) or not sku:
+        raise FulfilError("Frame colour or size is not configured for this order")
+    return sku
+
+
+def order_paper_label(shop: dict, order: "Order") -> str:
+    if order.frame:
+        return f"{paper_of(order)} framed print — {order.frame} frame"
+    return _paper_label(json.loads(order.recipe), shop)
+
+
 def shipping_method(shop: dict) -> str:
     method = (shop.get("fulfilment") or {}).get("shipping_method", "Standard")
     if method not in SHIPPING_METHODS:
@@ -150,6 +167,7 @@ class Order:
     name: str = ""
     shop: str = "footprints"
     route: str = ""   # peaks: encoded GPX route, carried in the session's route_0, route_1, … metadata
+    frame: str = ""
 
 
 def load_order(http, key: str, session_id: str) -> Order:
@@ -190,7 +208,7 @@ def order_from_session(s: dict) -> Order:
         i += 1
     return Order(session_id=s["id"], pi_id=pi["id"], metadata=pi.get("metadata") or {}, recipe=recipe,
                  shipping=shipping or {}, email=email, created=int(s.get("created") or 0), product=product,
-                 name=customer_name(s), shop=shop_name(meta), route="".join(route))
+                 name=customer_name(s), shop=shop_name(meta), route="".join(route), frame=meta.get("frame") or "")
 
 
 def recipient(shipping: dict, email: str | None) -> dict:
@@ -218,6 +236,7 @@ def order_payload(order: Order, sku: str, method: str, file_url: str) -> dict:
             "sku": sku,
             "copies": 1,
             "sizing": "fillPrintArea",
+            **({"attributes": {"color": order.frame}} if order.frame else {}),
             "assets": [{"printArea": "default", "url": file_url}],
         }],
     }
@@ -528,11 +547,11 @@ def prepare(session_id: str, *, http=requests, key=None, uploader=blob, renderer
     if order.metadata.get("prodigi_order"):
         print(f"{ref(order.pi_id)}: already sent to print; nothing to do")
         return "skip"
-    sku_for(shop, paper_of(order))  # fail early if the size can't be printed
+    order_sku(shop, order)  # fail early if the size or frame cannot be printed
     if not order.metadata.get("email_received"):
         recipe = json.loads(order.recipe)
         if notify(http, key, order.pi_id, order.email, "email_received",
-                  received_email(recipe.get("title") or "your map", _paper_label(recipe, shop), order.name, shop), shop):
+                  received_email(recipe.get("title") or "your map", order_paper_label(shop, order), order.name, shop), shop):
             print(f"{ref(order.pi_id)}: order confirmation emailed")
     if order.metadata.get("print_file"):
         print(f"{ref(order.pi_id)}: print file already made; waiting for approval")
@@ -562,7 +581,7 @@ def prepare(session_id: str, *, http=requests, key=None, uploader=blob, renderer
     if owner and not order.metadata.get("email_owner"):
         recipe = json.loads(order.recipe)
         if notify(http, key, order.pi_id, owner, "email_owner",
-                  approval_email(recipe, _paper_label(recipe, shop), preview_url, *approval_links(order.pi_id, key), order.shop,
+                  approval_email(recipe, order_paper_label(shop, order), preview_url, *approval_links(order.pi_id, key), order.shop,
                                  checks)):
             print(f"{ref(order.pi_id)}: preview emailed to the shop owner for approval")
     return "submit"
@@ -612,7 +631,7 @@ def submit(session_id: str, *, http=requests, key=None, prodigi_key=None, shop=N
         raise FulfilError("No print file yet; run the prepare step first")
     file_url = signed_url(uploader, print_path, PRODIGI_HOURS)
     shop = shop or load_shop(SHOP_FILES[order.shop])
-    payload = order_payload(order, sku_for(shop, paper_of(order)), shipping_method(shop), file_url)
+    payload = order_payload(order, order_sku(shop, order), shipping_method(shop), file_url)
     r = http.post(f"{prodigi_base()}/orders", json=payload, headers={"X-API-Key": prodigi_key}, timeout=120)
     body = {}
     try:
