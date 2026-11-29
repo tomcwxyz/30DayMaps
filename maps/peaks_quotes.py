@@ -29,13 +29,19 @@ def report(shop, key, env, countries):
     variants = [(paper, "unframed", info["prodigi_sku"]) for paper, info in shop["sizes"].items()]
     candidates = {paper: info["prodigi_sku"] for paper, info in shop["frames"]["sizes"].items()}
     candidates.update({"pano75": "GLOBAL-CFP-10X30", "pano90": "GLOBAL-CFP-12X36"})
+    # A-series SKUs are candidates; audit the documented backloader alternatives too.
+    alternatives = [(paper, colour, f"GLOBAL-CFP-{paper}-BACKLOADER")
+                    for paper in ("A4", "A3", "A2") for colour in shop["frames"]["colours"]]
     variants += [(paper, colour, sku) for paper, sku in candidates.items() for colour in shop["frames"]["colours"]]
+    variants += alternatives
     catalogue = {}
     for paper, finish, sku in variants:
         if sku not in catalogue:
             try:
                 catalogue[sku] = request(f"{base}/products/{sku}", key).get("product", {})
             except HTTPError as error:
+                if error.code in (401, 403):
+                    raise SystemExit(f"Prodigi authentication failed (HTTP {error.code})") from None
                 catalogue[sku] = {"error": error.code}
         product = catalogue[sku]
         dimensions = json.dumps(product.get("productDimensions", {}), separators=(",", ":"))
@@ -51,12 +57,17 @@ def report(shop, key, env, countries):
             if finish != "unframed" and not colour:
                 writer.writerow(row + [""] * 5 + [dimensions, "colour not in catalogue"])
                 continue
+            matches = [v for v in product.get("variants", [])
+                       if country in v.get("shipsTo", []) and (not colour or v.get("attributes", {}).get("color") == colour)]
+            if product.get("variants") and not matches:
+                writer.writerow(row + [""] * 5 + [dimensions, "variant not available in destination"])
+                continue
             item = {"sku": sku, "copies": 1, "assets": [{"printArea": "default"}]}
             if colour:
                 item["attributes"] = {"color": colour}
             try:
                 result = request(f"{base}/quotes", key, {
-                    "shippingMethod": "Standard", "destinationCountryCode": country,
+                    "shippingMethod": "standard", "destinationCountryCode": country,
                     "currencyCode": currency, "items": [item]
                 })
                 quote = next((q for q in result.get("quotes", []) if q.get("shipmentMethod", "").lower() == "standard"), None)
@@ -66,8 +77,10 @@ def report(shop, key, env, countries):
                 summary = quote.get("costSummary", {})
                 costs = [summary.get(name, {}).get("amount", "") for name in ("items", "shipping", "totalTax", "totalCost")]
                 origins = ",".join(sorted({s.get("fulfillmentLocation", {}).get("countryCode", "") for s in quote.get("shipments", [])}))
-                writer.writerow(row + costs + [origins, dimensions, result.get("outcome", "unknown")])
+                writer.writerow(row + costs + [origins, dimensions, result.get("outcome", "unknown") + (f"; supplier colour={colour}" if colour else "")])
             except HTTPError as error:
+                if error.code in (401, 403):
+                    raise SystemExit(f"Prodigi authentication failed (HTTP {error.code})") from None
                 writer.writerow(row + [""] * 5 + [dimensions, f"quote HTTP {error.code}"])
     return out.getvalue()
 
