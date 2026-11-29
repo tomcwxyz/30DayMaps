@@ -1,13 +1,16 @@
 name: Peaks UK frame quote audit
 on:
   workflow_dispatch:
-  push:
-    branches: [peaks-framed-eu]
-    paths: ['.github/workflows/peaks-uk-quotes.yml']
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches: [main]
+    paths: ['.github/workflows/peaks-uk-quotes.yml', 'maps/peaks_quotes.py']
 permissions:
   contents: read
 jobs:
   quote:
+    # Only the trusted branch in this repository, never fork PR code.
+    if: github.event_name == 'workflow_dispatch' || (github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'peaks-framed-eu')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -39,7 +42,7 @@ jobs:
               if not all(os.environ.get(k) for k in ("RESEND_API_KEY","SHOP_EMAIL_FROM","SHOP_OWNER_EMAIL")):
                   raise SystemExit("Existing shop email settings are incomplete; report not sent.")
               text = "UK Peaks print and frame quote audit. No orders were created. Prices include quoted delivery and tax where returned. Review the attached CSV before enabling products.\n\n"
-              text += "\n".join(f'{r["paper"]} / {r["finish"]}: {r["currency"]} {r["total"]} ({r["fulfilment_country"]}, {r["status"]})' if r["total"] else f'{r["paper"]} / {r["finish"]}: {r["status"]}' for r in frame_rows)
+              text += "\n".join(f'{r["paper"]} / {r["finish"]} / {r["sku"]}: {r["currency"]} {r["total"]} ({r["fulfilment_country"]}, {r["status"]})' if r["total"] else f'{r["paper"]} / {r["finish"]}: {r["status"]}' for r in frame_rows)
               payload = {"from":os.environ["SHOP_EMAIL_FROM"],"to":[os.environ["SHOP_OWNER_EMAIL"]],"subject":"Peaks UK framed print quotes","text":text,"attachments":[{"filename":"peaks-quotes.csv","content":base64.b64encode(path.read_bytes()).decode()}]}
               req = Request("https://api.resend.com/emails", data=json.dumps(payload).encode(), headers={"Authorization":"Bearer "+os.environ["RESEND_API_KEY"],"Content-Type":"application/json"},method="POST")
               with urlopen(req,timeout=30) as response:
