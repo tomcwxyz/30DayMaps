@@ -34,19 +34,27 @@ function makeCheckout(site) {
     const shop = site.loadShop();
     if (!shop.open) return res.status(503).json({ error: "The shop isn't open yet." });
 
-    let o, product;
+    let o, product, market, frame;
     try {
       const body = typeof req.body === "string" ? JSON.parse(req.body) : req.body;
       o = site.order(body || {});
       product = (body && body.product) || "print";
       if (product !== "print" && product !== "digital") throw new Error("Choose a printed copy or a digital file");
+      const region = body?.region || "uk";
+      if (!["uk", "eu"].includes(region)) throw new Error("Choose a delivery region");
+      if (product === "digital" && (region !== "uk" || body?.frame)) throw new Error("Digital files do not have a frame or shipping region");
+      market = region === "eu" ? shop.eu : shop;
+      if (!market) throw new Error("EU delivery is not available yet");
+      frame = body?.frame || "";
+      if (frame && (product !== "print" || !shop.frameColours?.includes(frame) || !market.frames?.[o.paper]))
+        throw new Error("That frame is not available for this size and delivery region");
     } catch (e) {
       return res.status(400).json({ error: e.message });
     }
     const { recipe } = o;
     const siteUrl = originOf(req);
     const recipeJson = JSON.stringify(recipe);
-    const tag = site.shop ? { shop: site.shop } : {};
+    const tag = { ...(site.shop ? { shop: site.shop } : {}), ...(frame ? { frame } : {}), ...(market === shop.eu ? { region: "eu" } : {}) };
     const common = {
       mode: "payment",
       cancel_url: `${siteUrl}/`,
@@ -67,19 +75,19 @@ function makeCheckout(site) {
         custom_text: shop.digitalNote ? { submit: { message: shop.digitalNote.slice(0, 1200) } } : undefined,
       };
     } else {
-      const size = shop.sizes[o.paper];
+      const size = frame ? { ...market.frames[o.paper], label: `${market.frames[o.paper].label} — ${frame} frame` } : market.sizes[o.paper];
       if (!size) return res.status(400).json({ error: "That size isn't for sale as a print. Choose another paper size." });
       order = {
         ...common,
         success_url: `${siteUrl}/thanks.html?order={CHECKOUT_SESSION_ID}`,
         line_items: [{ quantity: 1, price_data: {
-          currency: shop.currency, unit_amount: size.price,
+          currency: market.currency, unit_amount: size.price,
           product_data: { name: site.printName(recipe).slice(0, 250), description: site.printDescription(recipe, size).slice(0, 500) },
         } }],
-        shipping_address_collection: { allowed_countries: shop.countries },
+        shipping_address_collection: { allowed_countries: market.countries },
         shipping_options: [{ shipping_rate_data: {
-          type: "fixed_amount", display_name: shop.shipping.label,
-          fixed_amount: { amount: shop.shipping.price, currency: shop.currency },
+          type: "fixed_amount", display_name: market.shipping.label,
+          fixed_amount: { amount: market.shipping.price, currency: market.currency },
         } }],
         custom_text: shop.note ? { submit: { message: shop.note.slice(0, 1200) } } : undefined,
       };
