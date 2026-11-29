@@ -12,7 +12,31 @@ function shopFrom(shop, env = process.env) {
     ? { label: d.label || "Digital file by email", price: d.price, linkDays: d.link_days || 30 } : null;
   // Printed copies need at least one priced size and a delivery price.
   const printOpen = Object.keys(sizes).length > 0 && shipping !== null;
+  const frames = shop.frames || {};
+  const colours = Array.isArray(frames.colours) ? frames.colours.filter(c => ["black", "natural", "white"].includes(c)) : [];
+  const frameSizes = {};
+  if (frames.enabled && colours.length && printOpen) {
+    for (const [key, s] of Object.entries(frames.sizes || {})) {
+      if (sizes[key] && s.prodigi_sku && Number.isInteger(s.price) && s.price > 0)
+        frameSizes[key] = { label: s.label, price: s.price };
+    }
+  }
+  const eu = shop.eu || {};
+  const euShipping = Number.isInteger(eu.shipping?.price) && eu.shipping.price >= 0 ? eu.shipping : null;
+  const euSizes = {}, euFrames = {};
+  if (eu.enabled && euShipping && eu.currency === "eur" && eu.countries?.length) {
+    for (const [key, price] of Object.entries(eu.sizes || {})) {
+      if (sizes[key] && Number.isInteger(price) && price > 0) euSizes[key] = { label: sizes[key].label, price };
+    }
+    for (const [key, price] of Object.entries(eu.frame_prices || {})) {
+      if (frameSizes[key] && Number.isInteger(price) && price > 0) euFrames[key] = { label: frameSizes[key].label, price };
+    }
+  }
+  const euMarket = Object.keys(euSizes).length || Object.keys(euFrames).length
+    ? { currency: "eur", countries: eu.countries, shipping: euShipping, sizes: euSizes, frames: euFrames }
+    : null;
   return {
+    ...(shop.frames || shop.eu ? { frames: frameSizes, frameColours: colours, eu: euMarket } : {}),
     currency: shop.currency || "gbp",
     countries: shop.countries || ["GB"],
     sizes: printOpen ? sizes : {}, shipping: printOpen ? shipping : null, digital,
