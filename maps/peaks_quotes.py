@@ -77,10 +77,11 @@ def main():
     parser.add_argument("--env", choices=["sandbox", "live"], default=os.environ.get("PRODIGI_ENV") or "sandbox")
     parser.add_argument("--countries", nargs="+", default=["GB", "IE", "FR", "DE", "NL", "ES"])
     parser.add_argument("--all-eu", action="store_true")
+    parser.add_argument("--uk-only", action="store_true", help="Audit UK only")
     parser.add_argument("--output", default="peaks-quotes.csv")
     args = parser.parse_args()
     shop = json.loads(CONFIG.read_text())
-    countries = ["GB", *shop["eu"]["candidate_countries"]] if args.all_eu else args.countries
+    countries = ["GB"] if args.uk_only else (["GB", *shop["eu"]["candidate_countries"]] if args.all_eu else args.countries)
     if not set(countries) <= {"GB", *shop["eu"]["candidate_countries"]}:
         parser.error("Only UK and EU countries are supported")
     result = report(shop, os.environ["PRODIGI_API_KEY"], args.env, countries)
