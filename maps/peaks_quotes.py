@@ -29,11 +29,7 @@ def report(shop, key, env, countries):
     variants = [(paper, "unframed", info["prodigi_sku"]) for paper, info in shop["sizes"].items()]
     candidates = {paper: info["prodigi_sku"] for paper, info in shop["frames"]["sizes"].items()}
     candidates.update({"pano75": "GLOBAL-CFP-10X30", "pano90": "GLOBAL-CFP-12X36"})
-    # A-series SKUs are candidates; audit the documented backloader alternatives too.
-    alternatives = [(paper, colour, f"GLOBAL-CFP-{paper}-BACKLOADER")
-                    for paper in ("A4", "A3", "A2") for colour in shop["frames"]["colours"]]
     variants += [(paper, colour, sku) for paper, sku in candidates.items() for colour in shop["frames"]["colours"]]
-    variants += alternatives
     catalogue = {}
     for paper, finish, sku in variants:
         if sku not in catalogue:
