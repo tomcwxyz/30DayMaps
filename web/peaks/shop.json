@@ -97,7 +97,14 @@
   "eu": {
     "enabled": false,
     "currency": "eur",
-    "countries": [
+    "countries": [],
+    "shipping": {
+      "label": "EU delivery",
+      "price": null
+    },
+    "sizes": {},
+    "frame_prices": {},
+    "candidate_countries": [
       "AT",
       "BE",
       "BG",
@@ -125,12 +132,6 @@
       "SI",
       "ES",
       "SE"
-    ],
-    "shipping": {
-      "label": "EU delivery",
-      "price": null
-    },
-    "sizes": {},
-    "frame_prices": {}
+    ]
   }
 }
