@@ -750,8 +750,9 @@ function draw() {
     RN.toCanvas(off, c.items, c.pw, c.ph, Math.max(1, printPx * 1.5) / c.pw);
     const cv = $("preview");
     cv.width = Math.round(cssW * dpr); cv.height = Math.round(cssW * dpr * 3 / 4);
-    drawWall(cv, off, c.pw, c.ph);
-    $("meta").textContent = `${paperName()} · ${c.pw} × ${c.ph} mm, to scale over a 1.4 m sideboard · frame not included`;
+    const finish = shop && deliveryMarket()?.frames?.[$("paper").value] ? selectedFrame() : "";
+    drawWall(cv, off, c.pw, c.ph, finish);
+    $("meta").textContent = `${paperName()} · ${c.pw} × ${c.ph} mm, to scale over a 1.4 m sideboard · ${finish ? finish + " frame (illustrative)" : "illustrative frame not included"}`;
     return;
   }
   const cssW = Math.min(maxW, maxH * c.pw / c.ph);
@@ -1003,7 +1004,8 @@ function updateShop() {
   const post = market.shipping?.price ? `+ ${money(market.shipping.price)} delivery` : market === shop ? "free UK delivery" : "free EU delivery";
   const frameColours = {black:"#292929",natural:"#bc946d",white:"#f5f3ee"};
   $("sheet").style.outline = frame && size && frameColours[frame] && $("viewSheet").getAttribute("aria-pressed") === "true" ? `8px solid ${frameColours[frame]}` : "";
-  $("printPrice").textContent = size ? `from ${money(Math.min(...sizeKeys().map(k => sizes[k] ? sizes[k].price : Infinity)))}, ${post}` : "not in this size";
+  const offered = sizeKeys().map(k => sizes[k]?.price).filter(Number.isFinite);
+  $("printPrice").textContent = offered.length ? `from ${money(Math.min(...offered))}, ${post}` : "not in this size";
   if (shop.digital) $("digitalPrice").textContent = `${new Intl.NumberFormat("en-GB", {style:"currency",currency:shop.currency.toUpperCase()}).format(shop.digital.price/100)}, any size`;
   // sizes, with their prices (a print's price; the digital file is one price for all)
   const keys = sizeKeys();
@@ -1053,7 +1055,7 @@ function updateShop() {
 // ---- on a wall, to scale ------------------------------------------------------------------------
 // A plain room drawn in code: a 3 m stretch of wall above a 1.4 m sideboard, so the print shows
 // at its true size. The print itself is the same canvas as the preview.
-function drawWall(canvas, sheet, pw, ph) {
+function drawWall(canvas, sheet, pw, ph, finish = "") {
   const W = canvas.width, H = canvas.height, ctx = canvas.getContext("2d");
   // 2.4 m of wall across, or more if the print needs the height
   const need = (750 + 220 + ph + 44 + 180) / 0.86 * W / H;
@@ -1090,7 +1092,7 @@ function drawWall(canvas, sheet, pw, ph) {
   const cx = sbX + sbW * 0.45, cy = sbY - 220 * mm - frame - fh / 2;
   ctx.save();
   ctx.shadowColor = "rgba(30,25,20,.35)"; ctx.shadowBlur = 40 * mm; ctx.shadowOffsetY = 18 * mm;
-  ctx.fillStyle = "#1E1E1C"; ctx.fillRect(cx - fw / 2 - frame, cy - fh / 2 - frame, fw + 2 * frame, fh + 2 * frame);
+  ctx.fillStyle = ({black:"#292929",natural:"#bc946d",white:"#f5f3ee"})[finish] || "#1E1E1C"; ctx.fillRect(cx - fw / 2 - frame, cy - fh / 2 - frame, fw + 2 * frame, fh + 2 * frame);
   ctx.restore();
   ctx.drawImage(sheet, cx - fw / 2, cy - fh / 2, fw, fh);
   ctx.strokeStyle = "rgba(255,255,255,.08)"; ctx.lineWidth = Math.max(1, 2 * mm);
@@ -1221,12 +1223,12 @@ function build() {
   $("gpxClear").onclick = () => { const a = PLACES.areas[0]; choosePlace({ lat: a.lat, lon: a.lon, name: a.title, region: a.region, area: a, names: a.names }); };
   $("order").onclick = order;
   $("barOrder").onclick = order;
-  for (const id of ["prodPrint", "prodDigital", "deliveryRegion", "frameFinish"]) $(id).addEventListener("change", updateShop);
+  for (const id of ["prodPrint", "prodDigital", "deliveryRegion", "frameFinish"]) $(id).addEventListener("change", () => { updateShop(); draw(); });
   $("sizes").addEventListener("click", e => { const b = e.target.closest("button[data-size]"); if (b) pickSize(b.dataset.size); });
   const setView = wall => {
     state.wall = wall;
     $("viewSheet").setAttribute("aria-pressed", String(!wall)); $("viewWall").setAttribute("aria-pressed", String(wall));
-    draw();
+    draw(); updateShop();
   };
   $("viewSheet").onclick = () => setView(false);
   $("viewWall").onclick = () => setView(true);
