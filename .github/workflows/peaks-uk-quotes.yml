@@ -4,7 +4,7 @@ on:
   pull_request:
     types: [opened, synchronize, reopened]
     branches: [main]
-    paths: ['.github/workflows/peaks-uk-quotes.yml', 'maps/peaks_quotes.py', 'maps/peaks_frame_verify.py', 'maps/peaks_price_decision.py', 'web/peaks/shop.json', 'maps/fulfil.py']
+    paths: ['.github/workflows/peaks-uk-quotes.yml', 'maps/peaks_quotes.py', 'maps/peaks_frame_verify.py', 'maps/peaks_price_decision.py', 'maps/peaks_frame_compare.py', 'web/peaks/shop.json', 'maps/fulfil.py']
 permissions:
   contents: read
 jobs:
@@ -24,6 +24,10 @@ jobs:
           python -m maps.peaks_quotes --env live --uk-only --output "$RUNNER_TEMP/peaks-quotes.csv"
       - name: Check UK retail viability (no wholesale prices logged)
         run: python -m maps.peaks_price_decision "$RUNNER_TEMP/peaks-quotes.csv"
+      - name: Compare lower-cost UK framed options and margins
+        env:
+          PRODIGI_API_KEY: ${{ secrets.PRODIGI_API_KEY }}
+        run: python -m maps.peaks_frame_compare
       - name: Verify framed catalogue and sandbox orders
         continue-on-error: true
         env:
