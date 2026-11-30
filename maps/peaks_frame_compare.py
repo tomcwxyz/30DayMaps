@@ -3,16 +3,24 @@ from decimal import Decimal, ROUND_CEILING
 import os
 from urllib.error import HTTPError
 from maps.peaks_quotes import request
-from maps.peaks_frame_verify import geometry
+from maps.peaks_frame_verify import geometry, SIZES
 
 BASE = "https://api.prodigi.com/v4.0"
+# Exact product IDs from Prodigi's published catalogue. Non-A-series formats
+# are separate candidate sizes; never substitute them for an A-series order.
 CANDIDATES = {
-    "A4": ["GLOBAL-CFP-A4", "GLOBAL-BFP-A4", "GLOBAL-FRA-ALU-A4"],
-    "A3": ["GLOBAL-CFP-A3", "GLOBAL-BFP-A3", "GLOBAL-FRA-ALU-A3"],
-    "A2": ["GLOBAL-CFP-A2", "GLOBAL-BFP-A2", "GLOBAL-FRA-ALU-A2"],
-    "pano75": ["GLOBAL-CFP-10X30", "GLOBAL-BFP-10X30", "GLOBAL-FRA-ALU-10X30"],
-    "pano90": ["GLOBAL-CFP-12X36", "GLOBAL-BFP-12X36", "GLOBAL-FRA-ALU-12X36"],
+    "A4": ["GLOBAL-CFP-A4"],
+    "A3": ["GLOBAL-CFP-A3"],
+    "A2": ["GLOBAL-CFP-A2"],
+    "pano75": ["GLOBAL-CFP-10X30"],
+    "pano90": ["GLOBAL-CFP-12X36"],
+    "20x25cm": ["GLOBAL-FRA-ALU-8X10"],
+    "28x35.5cm": ["GLOBAL-BFP-11X14"],
+    "40x50cm": ["GLOBAL-BFP-16X20"],
+    "45x60cm": ["GLOBAL-BFP-18X24"],
+    "60x90cm": ["GLOBAL-FRA-ALU-24X36"],
 }
+
 
 
 def price(total, margin, reserve=Decimal(".05")):
@@ -30,11 +38,15 @@ def compare(key):
                     raise SystemExit("Prodigi authentication failed") from None
                 print(f"{paper} {sku}: catalogue HTTP {e.code}")
                 continue
-            for finish in ("black", "natural", "white"):
-                if not geometry(p, paper, finish)[0]:
+            colours = ("black", "gold", "silver") if "FRA-ALU" in sku else ("black", "natural", "white")
+            for finish in colours:
+                if paper in SIZES and not geometry(p, paper, finish)[0]:
                     print(f"{paper} {sku} {finish}: exact-size UK variant not verified")
                     continue
-                colour = next(c for c in p.get("attributes", {}).get("color", []) if c.lower() == finish)
+                colour = next((c for c in p.get("attributes", {}).get("color", []) if c.lower() == finish), None)
+                if not colour or not any("GB" in v.get("shipsTo", []) and v.get("attributes", {}).get("color") == colour for v in p.get("variants", [])):
+                    print(f"{paper} {sku} {finish}: no UK variant")
+                    continue
                 try:
                     r = request(f"{BASE}/quotes", key, {"destinationCountryCode":"GB", "currencyCode":"GBP",
                         "items":[{"sku":sku,"copies":1,"attributes":{"color":colour},"assets":[{"printArea":"default"}]}]})
@@ -43,8 +55,8 @@ def compare(key):
                         raise SystemExit("Prodigi authentication failed") from None
                     print(f"{paper} {sku} {finish}: quote HTTP {e.code}")
                     continue
-                if r.get("outcome") != "Ok":
-                    print(f"{paper} {sku} {finish}: quote not OK")
+                if str(r.get("outcome", "")).lower() not in ("created", "ok"):
+                    print(f"{paper} {sku} {finish}: quote not OK ({r.get('outcome', 'unknown')})")
                     continue
                 for q in r.get("quotes", []):
                     method = q.get("shipmentMethod", "").lower()
