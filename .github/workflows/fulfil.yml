@@ -57,7 +57,7 @@ jobs:
         run: python -u -m maps.fulfil prepare --session "$SESSION" --github-output "$GITHUB_OUTPUT"
 
   submit:
-    name: Send to Prodigi
+    name: Send to selected print supplier
     needs: prepare
     # Off until the repository variable PRINT_ORDERS is 'on'. Until then orders stop
     # after rendering, and you can re-run this workflow once you're ready.
@@ -82,5 +82,6 @@ jobs:
           # signs a three-day link to the private print file for Prodigi
           BLOB_READ_WRITE_TOKEN: ${{ secrets.BLOB_READ_WRITE_TOKEN }}
           PRODIGI_API_KEY: ${{ secrets.PRODIGI_API_KEY }}
+          PRINTSHRIMP_API_KEY: ${{ secrets.PRINTSHRIMP_API_KEY }}
           PRODIGI_ENV: ${{ vars.PRODIGI_ENV || 'sandbox' }}
         run: python -u -m maps.fulfil submit --session "$SESSION"
