@@ -40,6 +40,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import requests
+from maps import printshrimp
 
 ROOT = Path(__file__).resolve().parent.parent
 SHOP_JSON = ROOT / "web" / "footprints" / "shop.json"
@@ -117,6 +118,11 @@ def sku_for(shop: dict, paper: str) -> str:
 
 def order_sku(shop: dict, order: "Order") -> str:
     paper = paper_of(order)
+    if order.provider == "printshrimp":
+        try:
+            return printshrimp.size_for(paper, order.frame)
+        except printshrimp.SupplierError as e:
+            raise FulfilError(str(e)) from None
     if not order.frame:
         return sku_for(shop, paper)
     frames = shop.get("frames") or {}
@@ -128,7 +134,7 @@ def order_sku(shop: dict, order: "Order") -> str:
 
 def order_paper_label(shop: dict, order: "Order") -> str:
     if order.frame:
-        return f"{paper_of(order)} framed print — {order.frame} frame"
+        return f"{paper_of(order)} framed print — {'oak' if order.frame == 'natural' else order.frame} frame"
     return _paper_label(json.loads(order.recipe), shop)
 
 
@@ -168,6 +174,8 @@ class Order:
     shop: str = "footprints"
     route: str = ""   # peaks: encoded GPX route, carried in the session's route_0, route_1, … metadata
     frame: str = ""
+    provider: str = "prodigi"
+    amount_total: int | None = None
 
 
 def load_order(http, key: str, session_id: str) -> Order:
@@ -202,13 +210,19 @@ def order_from_session(s: dict) -> Order:
     if product == "digital" and not email:
         raise FulfilError("This order has no email address")
     meta = s.get("metadata") or {}
+    frame = meta.get("frame") or ""
+    provider = meta.get("fulfilment_provider") or "prodigi"
+    if provider not in ("prodigi", "printshrimp") or (provider == "printshrimp" and (not frame or product != "print" or s.get("currency") != "gbp")):
+        raise FulfilError("Invalid fulfilment provider on order")
+    if frame and provider != "printshrimp":
+        raise FulfilError("Framed order has no supported supplier")
     route, i = [], 0
     while meta.get(f"route_{i}"):
         route.append(meta[f"route_{i}"])
         i += 1
     return Order(session_id=s["id"], pi_id=pi["id"], metadata=pi.get("metadata") or {}, recipe=recipe,
                  shipping=shipping or {}, email=email, created=int(s.get("created") or 0), product=product,
-                 name=customer_name(s), shop=shop_name(meta), route="".join(route), frame=meta.get("frame") or "")
+                 name=customer_name(s), shop=shop_name(meta), route="".join(route), frame=frame, provider=provider, amount_total=s.get("amount_total"))
 
 
 def recipient(shipping: dict, email: str | None) -> dict:
@@ -427,12 +441,14 @@ def received_email(title: str, paper: str, name: str = "", shop: dict | None = N
     return subject, text, html
 
 
-def shipped_email(title: str, tracking: str, name: str = "", shop: dict | None = None) -> tuple[str, str, str]:
+def shipped_email(title: str, tracking: str, name: str = "", shop: dict | None = None, *, courier: str | None = None) -> tuple[str, str, str]:
     signoff, site = _voice(shop)
     subject = f"Your print is on its way: {title}"[:150]
     text, html = _letter(first_name(name), [
         (f"Good news: \"{title}\" has been printed and posted.",
          f"Good news: <strong>{_esc(title)}</strong> has been printed and posted."),
+        (f"Courier: {courier or 'See tracking number'}\nTracking number: {tracking}",
+         f"Courier: {_esc(courier or 'See tracking number')}<br>Tracking number: {_esc(tracking)}") if courier is not None else
         (f"You can track it here:\n{tracking}", f'<a href="{_esc(tracking)}">Track your parcel</a>'),
         ("I hope it looks great on the wall. If anything's wrong when it arrives, just reply and I'll put it right.",
          "I hope it looks great on the wall. If anything's wrong when it arrives, just reply and I'll put it right."),
@@ -544,7 +560,7 @@ def prepare(session_id: str, *, http=requests, key=None, uploader=blob, renderer
     shop = shop or load_shop(SHOP_FILES[order.shop])
     if order.product == "digital":
         return deliver_digital(order, http=http, key=key, uploader=uploader, renderer=renderer, shop=shop)
-    if order.metadata.get("prodigi_order"):
+    if order.metadata.get("prodigi_order") or order.metadata.get("printshrimp_order"):
         print(f"{ref(order.pi_id)}: already sent to print; nothing to do")
         return "skip"
     order_sku(shop, order)  # fail early if the size or frame cannot be printed
@@ -560,6 +576,11 @@ def prepare(session_id: str, *, http=requests, key=None, uploader=blob, renderer
         with tempfile.TemporaryDirectory() as tmp:
             kinds = ("print", "web", "check") if order.shop in CHECK_SHOPS else ("print", "web")
             files = _render(renderer, order, Path(tmp), kinds)
+            if order.provider == "printshrimp":
+                try:
+                    printshrimp.validate_artwork(files["print"], paper_of(order))
+                except printshrimp.SupplierError as e:
+                    raise FulfilError(str(e)) from None
             print_path = uploader("put", str(files["print"]), f"orders/{order.pi_id}-print.png")["pathname"]
             preview_path = uploader("put", str(files["web"]), f"orders/{order.pi_id}-preview.png")["pathname"]
             preview_url = signed_url(uploader, preview_path, PREVIEW_HOURS)
@@ -617,20 +638,32 @@ def deliver_digital(order: Order, *, http, key, uploader, renderer, shop) -> str
     return "skip"
 
 
-def submit(session_id: str, *, http=requests, key=None, prodigi_key=None, shop=None, uploader=blob) -> str | None:
+def submit(session_id: str, *, http=requests, key=None, prodigi_key=None, printshrimp_key=None, shop=None, uploader=blob) -> str | None:
     key = key or os.environ["STRIPE_SECRET_KEY"]
-    prodigi_key = prodigi_key or os.environ["PRODIGI_API_KEY"]
     order = load_order(http, key, session_id)
     if order.product != "print":
         raise FulfilError("Digital orders aren't sent to Prodigi")
-    if order.metadata.get("prodigi_order"):
+    if order.metadata.get("prodigi_order") or order.metadata.get("printshrimp_order"):
         print(f"{ref(order.pi_id)}: already sent to print; nothing to do")
-        return order.metadata["prodigi_order"]
+        return order.metadata.get("printshrimp_order") or order.metadata["prodigi_order"]
     print_path = order.metadata.get("print_file")
     if not print_path:
         raise FulfilError("No print file yet; run the prepare step first")
     file_url = signed_url(uploader, print_path, PRODIGI_HOURS)
     shop = shop or load_shop(SHOP_FILES[order.shop])
+    if order.provider == "printshrimp":
+        try:
+            result = printshrimp.create(http, printshrimp_key or os.environ.get("PRINTSHRIMP_API_KEY"), order, paper_of(order), file_url)
+        except printshrimp.SupplierError as e:
+            stripe_set_metadata(http, key, order.pi_id, {"print_status": "PrintShrimp needs attention", "print_error": str(e)})
+            raise FulfilError(str(e)) from None
+        supplier_id = result["order_id"]
+        stripe_set_metadata(http, key, order.pi_id, {"printshrimp_order": supplier_id, "print_status": "submitted to PrintShrimp", "print_error": ""})
+        print(f"{ref(order.pi_id)}: PrintShrimp order recorded; check supplier dashboard for payment")
+        return supplier_id
+    if order.frame:
+        raise FulfilError("Never send a framed order to Prodigi")
+    prodigi_key = prodigi_key or os.environ["PRODIGI_API_KEY"]
     payload = order_payload(order, order_sku(shop, order), shipping_method(shop), file_url)
     r = http.post(f"{prodigi_base()}/orders", json=payload, headers={"X-API-Key": prodigi_key}, timeout=120)
     body = {}
@@ -651,7 +684,7 @@ def submit(session_id: str, *, http=requests, key=None, prodigi_key=None, shop=N
     return prodigi_id
 
 
-def status(*, http=requests, key=None, prodigi_key=None, uploader=blob, shop=None, now=None,
+def status(*, http=requests, key=None, prodigi_key=None, printshrimp_key=None, uploader=blob, shop=None, now=None,
            days: int = 45) -> dict:
     """Check recent orders. Records tracking on the payment and deletes shipped print files."""
     key = key or os.environ["STRIPE_SECRET_KEY"]
@@ -698,6 +731,43 @@ def status(*, http=requests, key=None, prodigi_key=None, uploader=blob, shop=Non
                 continue
             if meta.get("print_status") == "shipped":
                 counts["shipped"] += 1
+                continue
+            if (s.get("metadata") or {}).get("fulfilment_provider") == "printshrimp" and meta.get("printshrimp_order"):
+                try:
+                    remote = printshrimp.lookup(http, printshrimp_key or os.environ.get("PRINTSHRIMP_API_KEY"), pid)
+                    if remote["order_id"] != meta["printshrimp_order"]:
+                        raise printshrimp.SupplierError("PrintShrimp order ID mismatch")
+                except printshrimp.SupplierError as e:
+                    counts["needs attention"] += 1
+                    notes.append(f"{ref(pid)}: {e}")
+                    continue
+                stage = str(remote.get("status", "")).lower()
+                tracking = str(remote.get("tracking") or "")
+                courier = str(remote.get("tracking_courier") or "")
+                if stage == "shipped" and tracking:
+                    if not meta.get("email_shipped"):
+                        title = json.loads(s["metadata"]["recipe"]).get("title") or "your map"
+                        sent = notify(http, key, pid, (s.get("customer_details") or {}).get("email"), "email_shipped",
+                                      shipped_email(title, tracking, customer_name(s), sh, courier=courier), sh)
+                        if not sent:
+                            counts["needs attention"] += 1
+                            notes.append(f"{ref(pid)}: PrintShrimp shipping email not sent")
+                            continue
+                    checks = [check_path(pid, n) for n in CHECK_NAMES] if (s.get("metadata") or {}).get("shop") in CHECK_SHOPS else []
+                    if meta.get("print_file"):
+                        uploader("del", meta["print_file"], f"orders/{pid}-preview.png", *checks)
+                    stripe_set_metadata(http, key, pid, {"print_status": "shipped", "tracking": tracking,
+                                                          "tracking_courier": courier, "print_file": "", "print_preview": ""})
+                    counts["shipped"] += 1
+                elif stage in ("cancelled", "rejected", "attention") or any(i.get("fulfillable") is False for i in remote.get("items", [])):
+                    counts["needs attention"] += 1
+                    notes.append(f"{ref(pid)}: PrintShrimp order needs review")
+                elif remote.get("paid") is not True:
+                    counts["awaiting approval"] += 1
+                    if age_h > 24:
+                        notes.append(f"{ref(pid)}: PrintShrimp order awaiting supplier payment")
+                else:
+                    counts["in production"] += 1
                 continue
             if not meta.get("prodigi_order"):
                 if meta.get("print_error") or (not meta.get("print_file") and age_h > 2):
