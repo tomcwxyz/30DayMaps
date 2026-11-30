@@ -1,10 +1,10 @@
 name: Print orders check
-# Daily: records tracking on each payment in Stripe once Prodigi ships it, deletes
+# Daily: records tracking on each payment in Stripe once the supplier ships it, deletes
 # shipped print files, and fails (so GitHub emails you) if an order needs attention
 # or has waited more than two days for approval. The summary shows counts only.
 on:
   schedule:
-    - cron: '17 8 * * *'
+    - cron: '17 * * *'
   workflow_dispatch:
 
 permissions:
@@ -26,6 +26,7 @@ jobs:
       - env:
           STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
           PRODIGI_API_KEY: ${{ secrets.PRODIGI_API_KEY }}
+          PRINTSHRIMP_API_KEY: ${{ secrets.PRINTSHRIMP_API_KEY }}
           PRODIGI_ENV: ${{ vars.PRODIGI_ENV || 'sandbox' }}
           BLOB_READ_WRITE_TOKEN: ${{ secrets.BLOB_READ_WRITE_TOKEN }}
           # "On its way" emails with the tracking link
