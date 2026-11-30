@@ -600,17 +600,34 @@ def test_shipped_peaks_order_deletes_its_check_crops_too():
     assert {f"orders/pi_3Abcdefgh12345678-check-{n}.png" for n in ("list", "title", "labels")} <= set(deleted)
 
 
-def test_framed_peaks_order_uses_frame_sku_and_colour():
-    s = peaks_session()
-    s["metadata"]["frame"] = "natural"
-    order = fulfil.order_from_session(s)
-    shop = fulfil.load_shop(fulfil.SHOP_FILES["peaks"])
-    assert order.frame == "natural"
-    sku = fulfil.order_sku(shop, order)
-    assert sku == shop["frames"]["sizes"][fulfil.paper_of(order)]["prodigi_sku"]
-    item = fulfil.order_payload(order, sku, "Standard", "https://example.com/image")["items"][0]
-    assert item["attributes"] == {"color": "natural"}
-    assert "natural frame" in fulfil.order_paper_label(shop, order)
-    s["metadata"]["frame"] = "unknown"
-    with pytest.raises(fulfil.FulfilError, match="Frame colour"):
-        fulfil.order_sku(shop, fulfil.order_from_session(s))
+def test_framed_order_routes_to_printshrimp_for_both_shops():
+    from maps import printshrimp
+    for s in (peaks_session(), session()):
+        s["metadata"].update(frame="natural", fulfilment_provider="printshrimp")
+        s.update(currency="gbp", amount_total=4900)
+        order = fulfil.order_from_session(s)
+        shop = fulfil.load_shop(fulfil.SHOP_FILES[order.shop])
+        assert order.provider == "printshrimp"
+        assert fulfil.order_sku(shop, order) == "A3"
+        item = printshrimp.payload(order, "A3", "https://example.com/image")["products"][0]
+        assert item == {"size": "A3", "type": "Frame", "variant": "Oak",
+                        "image": {"artwork_url": "https://example.com/image"}}
+        assert "oak frame" in fulfil.order_paper_label(shop, order)
+        s["metadata"]["frame"] = "unknown"
+        with pytest.raises(fulfil.FulfilError, match="Unsupported PrintShrimp"):
+            fulfil.order_sku(shop, fulfil.order_from_session(s))
+        s["metadata"].pop("fulfilment_provider")
+        with pytest.raises(fulfil.FulfilError, match="no supported supplier"):
+            fulfil.order_from_session(s)
+
+
+def test_submit_printshrimp_never_submits_test_payment(monkeypatch):
+    s = peaks_session({"print_file": "orders/f.png"})
+    s["metadata"].update(frame="black", fulfilment_provider="printshrimp")
+    s.update(currency="gbp", amount_total=4900)
+    http = FakeHTTP([("GET", "/checkout/sessions/", 200, s),
+                     ("POST", "/payment_intents/", 200, {})])
+    up, _ = uploads()
+    with pytest.raises(fulfil.FulfilError, match="Test Stripe sessions"):
+        fulfil.submit("cs_test_a1b2c3d4e5f6g7h8", http=http, key="sk", printshrimp_key="ps", uploader=up)
+    assert len(http.calls) == 2
