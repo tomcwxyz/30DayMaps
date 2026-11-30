@@ -54,7 +54,7 @@ function makeCheckout(site) {
     const { recipe } = o;
     const siteUrl = originOf(req);
     const recipeJson = JSON.stringify(recipe);
-    const tag = { ...(site.shop ? { shop: site.shop } : {}), ...(frame ? { frame } : {}), ...(market === shop.eu ? { region: "eu" } : {}) };
+    const tag = { ...(site.shop ? { shop: site.shop } : {}), ...(frame ? { frame, fulfilment_provider: shop.frameProvider || "prodigi" } : {}), ...(market === shop.eu ? { region: "eu" } : {}) };
     const common = {
       mode: "payment",
       cancel_url: `${siteUrl}/`,
@@ -75,7 +75,7 @@ function makeCheckout(site) {
         custom_text: shop.digitalNote ? { submit: { message: shop.digitalNote.slice(0, 1200) } } : undefined,
       };
     } else {
-      const size = frame ? { ...market.frames[o.paper], label: `${market.frames[o.paper].label} — ${frame} frame` } : market.sizes[o.paper];
+      const size = frame ? { ...market.frames[o.paper], label: `${market.frames[o.paper].label} — ${frame === "natural" && shop.frameProvider === "printshrimp" ? "oak" : frame} frame` } : market.sizes[o.paper];
       if (!size) return res.status(400).json({ error: "That size isn't for sale as a print. Choose another paper size." });
       order = {
         ...common,
