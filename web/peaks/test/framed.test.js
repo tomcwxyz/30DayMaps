@@ -52,3 +52,35 @@ test("checkout validates the variant and charges server-set EU prices", async t 
   await handler({method:"POST",headers:{host:"example.com"},body:{product:"digital",region:"eu"}},res);
   assert.equal(code,400);
 });
+
+test("shared PrintShrimp configuration gates both shops and never enables EU frames", () => {
+  const shared = require("../../shop/frames.json");
+  assert.equal(shared.enabled,false);
+  const c=shopFrom({...raw,frames:{...shared,enabled:true}}, {STRIPE_SECRET_KEY:"test"});
+  assert.equal(c.frames.A3.price,4900);
+  assert.equal(c.frameProvider,"printshrimp");
+  assert.equal(c.eu.frames.A3,undefined);
+  assert.equal(c.frames.A3.printshrimp_size,undefined);
+});
+test("both storefronts pin the supplier and ignore browser-supplied prices", async t => {
+  const shared=require("../../shop/frames.json");
+  const shop=shopFrom({...raw,frames:{...shared,enabled:true}}, {STRIPE_SECRET_KEY:"test"});
+  const original=global.fetch; let params, code;
+  global.fetch=async (url,opts)=>{params=opts.body;return {ok:true,json:async()=>({url:"https://example.com/checkout"})}};
+  t.after(()=>{global.fetch=original});
+  const res={status(v){code=v;return this},json(){return this},setHeader(){}};
+  for(const name of ["peaks", undefined]){
+    const handle=makeCheckout({shop:name,loadShop:()=>shop,order:()=>({recipe:{paper:"A3"},paper:"A3",place:"Test"}),printName:()=>"Print",printDescription:(r,s)=>s.label});
+    await handle({method:"POST",headers:{host:"example.com"},body:{product:"print",frame:"natural",price:1,fulfilment_provider:"prodigi"}},res);
+    assert.equal(code,200);
+    assert.equal(params.get("metadata[fulfilment_provider]"),"printshrimp");
+    assert.equal(params.get("payment_intent_data[metadata][fulfilment_provider]"),"printshrimp");
+    assert.equal(params.get("line_items[0][price_data][unit_amount]"),"4900");
+    await handle({method:"POST",headers:{host:"example.com"},body:{product:"print",frame:"natural",region:"eu"}},res);
+    assert.equal(code,400);
+    await handle({method:"POST",headers:{host:"example.com"},body:{product:"print"}},res);
+    assert.equal(code,200);
+    assert.equal(params.get("metadata[fulfilment_provider]"),null);
+    assert.equal(params.get("line_items[0][price_data][unit_amount]"),"2600");
+  }
+});
