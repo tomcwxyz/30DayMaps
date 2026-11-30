@@ -971,7 +971,7 @@ async function loadShop() {
     $("deliveryChoice").hidden = !c.eu;
     for (const colour of c.frameColours || []) {
       const option = document.createElement("option");
-      option.value = colour; option.textContent = colour[0].toUpperCase() + colour.slice(1) + " wood frame";
+      option.value = colour; option.textContent = (colour === "natural" ? "Oak" : colour[0].toUpperCase() + colour.slice(1)) + " wood frame";
       $("frameFinish").append(option);
     }
     const canPrint = Object.keys(c.sizes || {}).length > 0 && c.shipping;
@@ -1032,9 +1032,9 @@ function updateShop() {
     $("shopPrice").textContent = "";
     $("order").textContent = "Order this print";
     facts = [
-      "Giclée print on 200 gsm Enhanced Matte Art paper: smooth, matte, no optical brighteners",
-      market === shop ? "Printed by Prodigi for UK delivery" : "Printed by Prodigi for EU delivery",
-      frame ? `${frame[0].toUpperCase()+frame.slice(1)} wooden frame, delivered ready to hang` : `Unframed${state.style === "panorama" ? ", 3:1 to fit standard panoramic frames" : ", made to fit standard frames"}`,
+      frame ? "Premium matte print, supplied assembled in a wooden frame" : "Giclée print on 200 gsm Enhanced Matte Art paper: smooth, matte, no optical brighteners",
+      frame ? "Printed and framed by PrintShrimp for UK delivery" : market === shop ? "Printed by Prodigi for UK delivery" : "Printed by Prodigi for EU delivery",
+      frame ? `${frame === "natural" ? "Oak" : frame[0].toUpperCase()+frame.slice(1)} wooden frame, delivered ready to hang` : `Unframed${state.style === "panorama" ? ", 3:1 to fit standard panoramic frames" : ", made to fit standard frames"}`,
       "Drawn again at full size from the same data when you order, so it matches this preview",
     ];
   } else {
