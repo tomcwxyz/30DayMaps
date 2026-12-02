@@ -35,8 +35,13 @@ try{
   assert.equal(await page.locator('#catalogue-results .index-entry').count(),2);
   assert.match(await page.locator('#catalogue-results').innerText(),/Social Fabric Index/);
   await page.locator('#catalogue-unit').selectOption('');
-  await page.locator('#catalogue-search').fill('Agency');
+  await page.locator('#catalogue-unit').selectOption('ward');
   assert.equal(await page.locator('#catalogue-results .index-entry').count(),1);
+  await page.locator('#catalogue-unit').selectOption('uk-small');
+  assert.equal(await page.locator('#catalogue-results .index-entry').count(),3);
+  await page.locator('#catalogue-unit').selectOption('');
+  await page.locator('#catalogue-search').fill('Agency');
+  assert.ok(await page.locator('#catalogue-results .index-entry').count()>=1);
   await page.locator('#catalogue-search').fill('');
   assert.equal(await page.locator('#catalogue-results .index-entry').count(),11);
   await page.waitForFunction(()=>document.querySelectorAll('#meta-results .meta-result').length===11);
@@ -49,7 +54,7 @@ try{
   await page.locator('#meta-reset').click();
   await page.waitForFunction(()=>document.querySelectorAll('#lineage-graph [data-node]').length>=17);
   assert.equal(await page.locator('#lineage-graph [data-kind="concept"]').count(),0);
-  assert.equal(await page.locator('#lineage-graph [data-edge]').count(),37);
+  assert.equal(await page.locator('#lineage-graph [data-edge]').count(),42);
   await page.locator('#lineage-select').selectOption('tpi');
   assert.match(await page.locator('#lineage-detail').innerText(),/before IMD 2025/);
   assert.match(await page.locator('#lineage-detail').innerText(),/English Indices of Deprivation series/);

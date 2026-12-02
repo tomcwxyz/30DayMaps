@@ -6,6 +6,7 @@ Only geographic chapters initialise maps or download national rank/geometry data
 from pathlib import Path
 from html import escape
 import argparse
+import json
 import posixpath
 import re
 
@@ -105,9 +106,13 @@ def render(root):
     cards=[]
     for i,(route,title,point,desc,num) in enumerate(CHAPTERS):
         cards.append(f'<a class="chapter-card" style="--chapter-order:{i}" href="{route}"><div class="chapter-visual">{VISUALS[i]}</div><span class="eyebrow">Experiment {num}</span><h2>{escape(title)}</h2><p>{escape(point)} {escape(desc)}</p><span class="chapter-link">Explore →</span></a>')
-    # Headline figures are static, taken from validated national runs (README); the home page still loads no national data.
-    lede=('<div class="story-stat home-stat"><strong data-count="867">867</strong><p>of the 3,376 neighbourhoods the Good Place Index puts in England\'s bottom 10% '
-          'are <em>not</em> in the bottom 10% on the official deprivation index. In Wales it\'s 62 of 192. '
+    # Read the validated analysis generated during this build; no data fetch on the homepage.
+    e=json.loads((root/"data/analysis.json").read_text())["imd"]
+    w=json.loads((root/"wales/data/analysis.json").read_text())["imd"]
+    assert e["n"]==33755 and w["n"]==1917
+    gap=e["g"]-e["overlap"]
+    lede=(f'<div class="story-stat home-stat"><strong>{gap:,}</strong><p>of the {e["g"]:,} neighbourhoods the Good Place Index puts in England\'s bottom 10% '
+          f'are <em>not</em> in the bottom 10% on the official deprivation index. In Wales it\'s {w["g"]-w["overlap"]:,} of {w["g"]:,}. '
           '<a href="compare/">See where they disagree →</a></p></div>')
     nations_home=('<nav class="nation-links" aria-label="Country"><span>Country:</span>'
                   '<a href="weights/">England</a><a href="wales/">Wales / Cymru</a><small>Each country is ranked on its own.</small></nav>')
@@ -127,7 +132,12 @@ def render(root):
     route="connections/"
     lineage=between(template,'<section id="lineage"','</section><p><a href="./catalogue.json"')+'</section>'
     catalogue=between(template,'<label>Search indices','<section id="lineage"')
-    content=lineage+'<details class="depth"><summary>All eleven indices, with what we could check about each</summary>'+catalogue+'</details><p><a href="../catalogue.json" download>Download every index and link (JSON)</a></p>'+end(route,"meta/","Next: who says it\'s a good index?")
+    story=('<section class="connection-story"><h2>When three measures are really two</h2>'
+           '<p>Left Behind Neighbourhoods combines earlier deprivation and community need indices. '
+           'Agreement between all three is not three independent pieces of evidence.</p>'
+           '<div class="dependency-story"><div>English IMD series</div><div>Community Needs Index series</div><span aria-hidden="true">↘</span><span aria-hidden="true">↙</span><strong>Left Behind Neighbourhoods</strong></div>'
+           '<p><a href="https://localtrust.org.uk/evidence-insights/left-behind-neighbourhoods/">Read the original definition</a></p></section>')
+    content=story+lineage+'<details class="depth"><summary>All eleven indices, with what we could check about each</summary>'+catalogue+'</details><p><a href="../catalogue.json" download>Download every index and link (JSON)</a></p>'+end(route,"meta/","Next: who says it\'s a good index?")
     pages[route+"index.html"]=shell(template,route,"connections","It's all connected","Indices that look separate often share makers, data and methods. That matters. When two indices agree, it means less if they're built from the same parts.",content)
     route="meta/"
     meta=between(template,'<section class="panel" id="meta-index">','<footer class="panel">')

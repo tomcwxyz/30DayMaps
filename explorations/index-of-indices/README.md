@@ -84,7 +84,7 @@ The published root is a lightweight four-question landing page. The shared workb
 
 ## Plain-language pass, motion and a wider family tree
 
-Copy across the editorial pages has been rewritten in plain English. The decile palette is now purple (weakest) to teal (strongest), which reads under common colour-blindness and drops red-for-bad. Motion stays decorative: a count-up on the home figure, scroll reveals that only hide content once the script can show it again, marching lines on a selected relationship, and hover loops on the chapter cards. All of it is off under reduced motion.
+Copy across the editorial pages has been rewritten in plain English. The decile palette is now purple (weakest) to teal (strongest), which avoids the conventional red/green judgement palette; accessibility still requires visual testing. Motion stays decorative: a static data-derived home figure, visible scroll entry movement, short marching lines on selected relationships and finite hover motion. All of it is off under reduced motion.
 
 The catalogue grows from seven to eleven editions, each with sources:
 
@@ -93,4 +93,6 @@ The catalogue grows from seven to eleven editions, each with sources:
 - **Access to Healthy Assets and Hazards** (CDRC / University of Liverpool): combined with an adapted IMD method. It shares a maker (CDRC) with the PPFI.
 - **Composite UK IMD** 2020 (mySociety): combines the four national deprivation indices, using earlier editions than 2025.
 
-New source nodes: *Community Needs Index series*, *Welsh Index of Multiple Deprivation series* and *CDRC e-Food Desert Index*. A new relationship kind, **Same method**, links the IMD, the GPI and AHAH through the IMD's exponential rank transformation. It is shown by default because the method use is documented. Shared method is not shared data. Columns in the network are now ordered by the barycentre heuristic to reduce line crossings. Test expectations are updated to 11 indices, 37 default and 42 total relationships.
+New source nodes: *Community Needs Index series*, *Welsh Index of Multiple Deprivation series* and *CDRC e-Food Desert Index*. A new relationship kind, **Shared or adapted method**, links the IMD, the GPI and AHAH through the IMD's exponential rank transformation. It is shown by default because the method use is documented. Shared method is not shared data. Columns in the network are now ordered by the barycentre heuristic to reduce line crossings. Test expectations are updated to 11 indices, 42 default and 47 total relationships.
+
+The homepage figures are generated from the national analysis artefacts. The PPFI and UK composite additionally reference the Scottish and Northern Irish source series; PPFI uses Welsh 2019 income data. AHAH is pinned to version 5.1 (May 2026), with GeoDS's published OGL status and code linked. Starter ratings only cover documented evidence; no new index has been independently reconstructed. The connection story introduces LBN's dependence on earlier IMD/CNI before showing the graph.

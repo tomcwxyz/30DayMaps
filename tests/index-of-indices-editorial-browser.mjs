@@ -13,6 +13,8 @@ try{
  const waitMaps=async()=>page.waitForFunction(()=>document.querySelector('#left canvas')&&document.querySelector('#right canvas'),{},{timeout:90000});
  await go('');
  assert.equal(await page.locator('.chapter-card').count(),4);
+ assert.equal(await page.locator('.home-stat strong').innerText(),'867');
+ assert.match(await page.locator('.home-stat').innerText(),/62 of 192/);
  assert.equal(await page.locator('.map').count(),0);
  await page.waitForFunction(()=>document.documentElement.dataset.motion==='on');
  assert.ok(!homeRequests.some(u=>u.includes('national-ranks.json')||u.includes('boundaries.geojson')));
@@ -36,7 +38,7 @@ try{
  await page.locator('#mode').selectOption('domain4');
  assert.equal(await page.locator('#left-title').innerText(),'IMD 2025');
  assert.equal(await page.locator('#right-title').innerText(),'Agency');
- await page.getByText('Compare individual domains',{exact:true}).click();
+ await page.getByText('Compare each part of the Good Place Index',{exact:true}).click();
  assert.match(await page.locator('#comparison').innerText(),/0\.895/);
  assert.equal(await page.locator('#domain-comparison table tr').count(),6);
  await page.locator('nav.nation-links a').last().click();
@@ -48,7 +50,7 @@ try{
  await go('wales/');await waitStatus('1,917');await waitMaps();
  await page.locator('#agency').click();await page.waitForFunction(()=>document.querySelector('#weight-number').textContent==='58');
  await go('connections/');
- await page.waitForFunction(()=>document.querySelectorAll('#lineage-graph [data-edge]').length===37);
+ await page.waitForFunction(()=>document.querySelectorAll('#lineage-graph [data-edge]').length===42);
  assert.equal(await page.locator('.map').count(),0);
  await page.locator('#lineage-select').selectOption('tpi');
  assert.match(await page.locator('#lineage-detail').innerText(),/before IMD 2025/);

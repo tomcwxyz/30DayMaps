@@ -2,7 +2,7 @@ export const relationshipKinds = {
   organisation: {label:'Organisation', colour:'#697985', dash:''},
   input: {label:'Named input or source family', colour:'#267769', dash:''},
   family: {label:'Index family', colour:'#9b642d', dash:'8 4'},
-  method: {label:'Same method', colour:'#3f6f9a', dash:'12 4 2 4'},
+  method: {label:'Shared or adapted method', colour:'#3f6f9a', dash:'12 4 2 4'},
   concept: {label:'Similar theme only', colour:'#876f98', dash:'2 5'}
 };
 

@@ -6,11 +6,11 @@ const data=JSON.parse(readFileSync(new URL('../web/index-of-indices/catalogue.js
 test('documented links shown by default; thematic connections explicitly opt-in',()=>{
  const g=buildLineage(data);
  assert.equal(g.nodes.filter(n=>n.kind==='index').length,11);
- assert.equal(g.edges.length,37);
+ assert.equal(g.edges.length,42);
  assert.equal(g.edges.filter(e=>e.kind==='method').length,3);
  assert.ok(!g.edges.some(e=>e.kind==='concept'));
  const all=buildLineage(data,Object.keys(relationshipKinds));
- assert.equal(all.edges.length,42);
+ assert.equal(all.edges.length,47);
  assert.equal(all.edges.filter(e=>e.kind==='concept').length,5);
  assert.ok(all.edges.every(e=>e.note&&e.source.startsWith('https://')));
 });

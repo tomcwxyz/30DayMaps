@@ -58,6 +58,10 @@ jobs:
         with:
           name: index-of-indices-national-data
           path: web/index-of-indices/data
+      - uses: actions/download-artifact@v4
+        with:
+          name: index-of-indices-analysis
+          path: web/index-of-indices/data
       - uses: actions/setup-node@v4
         with:
           node-version: 22

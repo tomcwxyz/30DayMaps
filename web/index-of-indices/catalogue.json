@@ -296,7 +296,7 @@
       "sources": [
         [
           "Local Trust: left behind neighbourhoods",
-          "https://localtrust.org.uk/policy/left-behind-neighbourhoods/"
+          "https://localtrust.org.uk/evidence-insights/left-behind-neighbourhoods/"
         ],
         [
           "OCSI: Left behind? Understanding communities on the edge",
@@ -332,7 +332,7 @@
         "Fuel poverty",
         "Family food support"
       ],
-      "method": "Seven domains. Access to affordable food and barriers to affording it are weighted equally.",
+      "method": "Seven domains, combined using the published version 2.1 domain weights. Uses different country-specific sources for income deprivation.",
       "access": "Open data and interactive map",
       "licence": "Open data with required citation; exact licence not checked",
       "caveat": "Measures risk, not food insecurity itself. Versions 1 and 2 use different data and should not be compared over time.",
@@ -361,8 +361,8 @@
     {
       "id": "ahah",
       "name": "Access to Healthy Assets and Hazards",
-      "edition": "Latest release (2021 LSOAs)",
-      "publisher": "Consumer Data Research Centre / University of Liverpool",
+      "edition": "5.1 (May 2026)",
+      "publisher": "Geographic Data Service / University of Liverpool; earlier CDRC editions",
       "geography": "Great Britain",
       "unit": "LSOA / Data Zone",
       "purpose": "How healthy a neighbourhood's surroundings are",
@@ -374,8 +374,8 @@
       ],
       "method": "Travel times and environmental measures are ranked and combined using an adapted version of the IMD method. Higher scores mean less healthy surroundings.",
       "access": "Free download of the index and every input",
-      "licence": "Open with required attribution; exact licence not checked",
-      "caveat": "Deliberately leaves out social conditions so as not to repeat deprivation measures. Access is measured by car travel time.",
+      "licence": "UK Open Government Licence for the published dataset; underlying inputs may have separate terms",
+      "caveat": "Measures built-environment accessibility rather than social conditions. Routes assume private vehicle access and free-flow traffic; indicators have different reference dates.",
       "sources": [
         [
           "Dataset and documentation",
@@ -388,6 +388,10 @@
         [
           "OCSI: method and limitations",
           "https://ocsi.uk/2019/07/31/access-to-healthy-assets-and-hazards/"
+        ],
+        [
+          "Version 5 calculation code",
+          "https://github.com/GeographicDataService/ahah"
         ]
       ],
       "audit": {
@@ -395,7 +399,7 @@
         "output": "Downloadable with all inputs",
         "reproduction": "Not yet attempted",
         "participation": "Not yet assessed",
-        "uncertainty": "Not yet assessed"
+        "uncertainty": "Publisher documents routing assumptions, missingness and timing differences"
       }
     },
     {
@@ -642,7 +646,7 @@
       "to": "lbn",
       "kind": "organisation",
       "type": "Commissioner and publisher",
-      "source": "https://localtrust.org.uk/policy/left-behind-neighbourhoods/",
+      "source": "https://localtrust.org.uk/evidence-insights/left-behind-neighbourhoods/",
       "note": "Publishes the definition and uses it in its policy work."
     },
     {
@@ -706,7 +710,7 @@
       "to": "lbn",
       "kind": "input",
       "type": "Half of the definition",
-      "source": "https://localtrust.org.uk/policy/left-behind-neighbourhoods/",
+      "source": "https://localtrust.org.uk/evidence-insights/left-behind-neighbourhoods/",
       "note": "A ward must also be in the highest-need 10% on the CNI. The CNI was first built for this work, so the two share an origin."
     },
     {
@@ -763,7 +767,7 @@
       "kind": "method",
       "type": "Same transformation",
       "source": "https://www.lloydsbankfoundation.org.uk/media/0homb12i/good-place-index-technical-methodology-paper.pdf",
-      "note": "The GPI uses the same exponential rank transformation. This project reproduced the published ranks with it. A shared method is not shared data."
+      "note": "The GPI methodology uses the IMD exponential rank transformation. Our reconstruction used the published transformed domain scores. A shared method is not shared data."
     },
     {
       "from": "Exponential rank transformation (IMD method)",
@@ -771,7 +775,47 @@
       "kind": "method",
       "type": "Adapted method",
       "source": "https://ocsi.uk/2019/07/31/access-to-healthy-assets-and-hazards/",
-      "note": "AHAH combines its indicators with an adapted version of the IMD method. Its inputs are different."
+      "note": "Earlier AHAH methodology adapted the IMD method; see the original methodological description and version 5 calculation code in the catalogue. This is not shared input data."
+    },
+    {
+      "from": "Welsh Index of Multiple Deprivation series",
+      "to": "ppfi",
+      "kind": "input",
+      "type": "Earlier national deprivation data",
+      "note": "Uses the WIMD 2019 income domain, not WIMD 2025.",
+      "source": "https://leeds-hasp.github.io/data-docs/Priority%20Places%20for%20Food%20Index%20V2.1/2_PPFI_user_guide.html"
+    },
+    {
+      "from": "Scottish Index of Multiple Deprivation series",
+      "to": "ppfi",
+      "kind": "input",
+      "type": "Earlier national deprivation data",
+      "note": "Uses the SIMD 2020 income domain.",
+      "source": "https://leeds-hasp.github.io/data-docs/Priority%20Places%20for%20Food%20Index%20V2.1/2_PPFI_user_guide.html"
+    },
+    {
+      "from": "Northern Ireland Multiple Deprivation Measure series",
+      "to": "ppfi",
+      "kind": "input",
+      "type": "Earlier national deprivation data",
+      "note": "Uses the NIMDM 2017 income domain.",
+      "source": "https://leeds-hasp.github.io/data-docs/Priority%20Places%20for%20Food%20Index%20V2.1/2_PPFI_user_guide.html"
+    },
+    {
+      "from": "Scottish Index of Multiple Deprivation series",
+      "to": "ukimd",
+      "kind": "input",
+      "type": "Earlier national deprivation data",
+      "note": "One of the four national inputs to the 2020 composite.",
+      "source": "https://pages.mysociety.org/composite_uk_imd/analysis/methodology_and_analysis.html"
+    },
+    {
+      "from": "Northern Ireland Multiple Deprivation Measure series",
+      "to": "ukimd",
+      "kind": "input",
+      "type": "Earlier national deprivation data",
+      "note": "One of the four national inputs to the 2020 composite.",
+      "source": "https://pages.mysociety.org/composite_uk_imd/analysis/methodology_and_analysis.html"
     }
   ]
 }
