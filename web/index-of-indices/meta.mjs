@@ -5,26 +5,32 @@ const percent=v=>v==null?'Not assessed':v.toFixed(1)+'%';
 export async function loadMeta(){
  const status=$('meta-status');
  try{
-  const response=await fetch('./catalogue.json');if(!response.ok)throw Error('Catalogue unavailable');
+  const response=await fetch(new URL('./catalogue.json',import.meta.url));if(!response.ok)throw Error('Catalogue unavailable');
   const {indices,reviewed}=await response.json();
   let state=defaults(indices);
   const controls=$('meta-weights'),matrix=$('meta-matrix'),results=$('meta-results');
-  const weightControls=new Map();
+  const weightControls=new Map(), resultRows=new Map();
   function renderResults(){
    const total=Object.values(state.weights).reduce((a,b)=>a+b,0);
    for(const c of criteria){const {input,out}=weightControls.get(c.id);input.value=state.weights[c.id];out.textContent=total?(100*state.weights[c.id]/total).toFixed(1)+'%':'0%';}
-   results.replaceChildren();
+   results.hidden=!total;
    if(!total){status.textContent='Choose at least one non-zero weight.';return}
    status.textContent='Weights normalised to 100%. '+indices.length+' indices. Ratings and weights are your choices; unknowns are not failures.';
    // Keep catalogue order; never rank incomplete evidence as though it were complete.
    for(const i of indices){
     const r=evaluate(state.weights,state.ratings[i.id]);
-    const row=e('article');row.className='meta-result';row.append(e('h4',i.name+' · '+i.edition));
-    const bar=e('div');bar.className='meta-bar';bar.setAttribute('role','img');bar.setAttribute('aria-label','Possible score '+percent(r.lower)+' to '+percent(r.upper));
-    const confirmed=e('span');confirmed.className='meta-confirmed';confirmed.style.width=r.lower+'%';
-    const uncertain=e('span');uncertain.className='meta-unknown';uncertain.style.width=(r.upper-r.lower)+'%';bar.append(confirmed,uncertain);
-    row.append(bar,e('p','Possible overall score: '+percent(r.lower)+' – '+percent(r.upper)+' · Evidence coverage: '+percent(r.coverage)+' · Score on rated criteria only: '+percent(r.knownScore)));
-    results.append(row);
+    if(!resultRows.has(i.id)){
+     const row=e('article');row.className='meta-result';row.append(e('h4',i.name+' · '+i.edition));
+     const bar=e('div');bar.className='meta-bar';bar.setAttribute('role','img');
+     const confirmed=e('span');confirmed.className='meta-confirmed';
+     const uncertain=e('span');uncertain.className='meta-unknown';bar.append(confirmed,uncertain);
+     const description=e('p');row.append(bar,description);results.append(row);
+     resultRows.set(i.id,{bar,confirmed,uncertain,description});
+    }
+    const {bar,confirmed,uncertain,description}=resultRows.get(i.id);
+    bar.setAttribute('aria-label','Possible score '+percent(r.lower)+' to '+percent(r.upper));
+    confirmed.style.width=r.lower+'%';uncertain.style.width=(r.upper-r.lower)+'%';
+    description.textContent='Possible overall score: '+percent(r.lower)+' – '+percent(r.upper)+' · Evidence coverage: '+percent(r.coverage)+' · Score on rated criteria only: '+percent(r.knownScore);
    }
   }
   function renderMatrix(){
