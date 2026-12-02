@@ -51,3 +51,18 @@ The map now supports IMD versus each of the five GPI domains, alongside the rewe
 
 ## Release assembly
 Run `bash explorations/index-of-indices/build-preview.sh /tmp/index-site` from the repository root, then `python -m http.server 8000 --directory /tmp/index-site`. The build requires network access and downloads the original inputs, validates the national join and baseline, runs unit tests, and bundles Leaflet. If the official geography download is unavailable, set INDEX_BOUNDARY_FILE to a locally downloaded official 2021 ONS boundary file (for formats other than GeoJSON install geopandas first). Full English LSOA coverage is required. The existing Pages workflow builds into _site/index-of-indices, runs the real-data browser smoke test, and verifies published assets after deployment. Deployment remains main-only; a failed build leaves the previous live site untouched. The new branch has six passing local calculation tests (file hashes matched to GitHub). Full boundary and browser verification remains outstanding; do not merge until verified.
+
+## Domain analysis and initial index catalogue
+[Validated national run 46932781319](https://github.com/tomcwxyz/30DayMaps/actions/runs/46932781319) found:
+
+| Domain | Spearman correlation with IMD | Overlap of lowest 3,376 |
+|---|---:|---:|
+| Opportunities | 0.469 | 41.0% |
+| Wellbeing | 0.842 | 69.7% |
+| Resilience | 0.718 | 40.6% |
+| Trusted connections | 0.788 | 59.1% |
+| Agency | 0.439 | 35.3% |
+
+The preview failed at Playwright's unsupported Ubuntu 26.04 runtime, before geography was tested; the workflow now pins Ubuntu 24.04 and Playwright 1.58.2. The catalogue is maintained as sourced JSON with five version-specific index records, searchable by keyword and geography, with a factual evidence audit and documented relationships. Unknown evidence remains unknown. The audit deliberately does not generate a composite quality score yet; this needs explicit criteria and a defensible treatment of missing evidence. The CNI 2023 release was announced as open data in July 2026; verify UK Data Service terms and geography before ingesting it. Onward social trust estimates feed the CNI; common methodology partners are recorded separately from actual source reuse. No full indicator-level genealogy yet.
+
+The gallery PR has been incorporated; the index-specific CI remains separate. The current Pages workflow does not publish the index until its full browser and geography checks pass and release integration is restored.
