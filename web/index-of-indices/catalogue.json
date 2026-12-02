@@ -280,52 +280,196 @@
   ],
   "links": [
     {
-      "from": "Onward social trust estimates",
-      "to": "cni",
-      "type": "Input indicator",
-      "source": "https://ocsi.uk/2023/05/24/community-needs-index-2023/"
-    },
-    {
-      "from": "English Indices of Deprivation",
-      "to": "imd",
-      "type": "Overall composite",
-      "source": "https://www.gov.uk/government/statistics/english-indices-of-deprivation-2025"
-    },
-    {
-      "from": "English Indices of Deprivation",
-      "to": "idaci",
-      "type": "Supplementary measure",
-      "source": "https://www.gov.uk/government/statistics/english-indices-of-deprivation-2025"
+      "from": "Lloyds Bank Foundation",
+      "to": "gpi",
+      "kind": "organisation",
+      "type": "Commissioning foundation",
+      "source": "https://www.lloydsbankfoundation.org.uk/our-impact/good-place-index/",
+      "note": "Developed the index with OCSI for its In a Good Place strategy."
     },
     {
       "from": "OCSI",
       "to": "gpi",
+      "kind": "organisation",
       "type": "Methodology partner",
-      "source": "https://www.lloydsbankfoundation.org.uk/our-impact/good-place-index/"
-    },
-    {
-      "from": "OCSI",
-      "to": "imd",
-      "type": "Methodology partner",
-      "source": "https://www.gov.uk/government/statistics/english-indices-of-deprivation-2025/english-indices-of-deprivation-2025-frequently-asked-questions"
+      "source": "https://www.lloydsbankfoundation.org.uk/our-impact/good-place-index/",
+      "note": "Joint development; this alone does not establish shared datasets with other OCSI projects."
     },
     {
       "from": "OCSI",
       "to": "cni",
+      "kind": "organisation",
       "type": "Methodology partner",
-      "source": "https://localtrust.org.uk/evidence-insights/community-needs-index-cni-2023/"
+      "source": "https://ocsi.uk/featured-work/the-community-needs-index/",
+      "note": "Developed the Community Needs Index with Local Trust."
     },
     {
-      "from": "DWP Universal Credit and legacy benefit data",
-      "to": "wimd",
-      "type": "Income and employment indicator inputs",
-      "source": "https://www.gov.wales/welsh-index-multiple-deprivation-wimd-2025-technical-report-employment-domain-html"
+      "from": "Local Trust",
+      "to": "cni",
+      "kind": "organisation",
+      "type": "Development partner",
+      "source": "https://ocsi.uk/featured-work/the-community-needs-index/",
+      "note": "Worked with OCSI on the original English CNI."
     },
     {
-      "from": "DWP Universal Credit and legacy benefit data",
+      "from": "OCSI",
       "to": "imd",
-      "type": "Shared benefit-data indicator development",
-      "source": "https://www.gov.wales/welsh-index-multiple-deprivation-wimd-2025-technical-report-income-domain-html"
+      "kind": "organisation",
+      "type": "Methodology partner",
+      "source": "https://ocsi.uk/featured-work/english-indices-of-deprivation/",
+      "note": "A shared organisation is not evidence that every indicator is reused."
+    },
+    {
+      "from": "MHCLG",
+      "to": "imd",
+      "kind": "organisation",
+      "type": "Publisher",
+      "source": "https://www.gov.uk/government/statistics/english-indices-of-deprivation-2025",
+      "note": "Publisher of the English Indices of Deprivation 2025."
+    },
+    {
+      "from": "MHCLG",
+      "to": "idaci",
+      "kind": "organisation",
+      "type": "Publisher",
+      "source": "https://www.gov.uk/government/statistics/english-indices-of-deprivation-2025",
+      "note": "IDACI is published in the same statistical release as the overall IMD."
+    },
+    {
+      "from": "Welsh Government",
+      "to": "wimd",
+      "kind": "organisation",
+      "type": "Publisher",
+      "source": "https://www.gov.wales/welsh-index-multiple-deprivation-2025",
+      "note": "Publisher of the Welsh Index of Multiple Deprivation 2025."
+    },
+    {
+      "from": "Centre for Thriving Places",
+      "to": "tpi",
+      "kind": "organisation",
+      "type": "Developer and publisher",
+      "source": "https://www.centreforthrivingplaces.org/thriving-places-index/about-the-thriving-places-index/",
+      "note": "Produces the reviewed 2024 English edition."
+    },
+    {
+      "from": "Onward",
+      "to": "sfi",
+      "kind": "organisation",
+      "type": "Publisher",
+      "source": "https://ukonward.com/reports/2023-social-fabric-index/",
+      "note": "Produces the reviewed Social Fabric Index."
+    },
+    {
+      "from": "English Indices of Deprivation series",
+      "to": "imd",
+      "kind": "family",
+      "type": "Overall composite",
+      "source": "https://www.gov.uk/government/statistics/english-indices-of-deprivation-2025",
+      "note": "IMD 2025 is the overall composite of the 2025 English statistical release."
+    },
+    {
+      "from": "English Indices of Deprivation series",
+      "to": "idaci",
+      "kind": "family",
+      "type": "Supplementary measure",
+      "source": "https://www.gov.uk/government/statistics/english-indices-of-deprivation-2025",
+      "note": "IDACI is a supplementary measure, related to the income domain. It is not a wholly independent multi-domain index."
+    },
+    {
+      "from": "English Indices of Deprivation series",
+      "to": "tpi",
+      "kind": "input",
+      "type": "Published indicator source",
+      "source": "https://www.centreforthrivingplaces.org/thriving-places-index/",
+      "note": "TPI identifies the IMD as a data source. The reviewed TPI is from 2024, before IMD 2025; exact edition and indicator-level dependencies require further checking."
+    },
+    {
+      "from": "Onward social trust estimates",
+      "to": "cni",
+      "kind": "input",
+      "type": "Named input indicator",
+      "source": "https://ocsi.uk/2023/05/24/community-needs-index-2023/",
+      "note": "OCSI explicitly lists Onward's social trust estimates among the 2023 CNI additions. This does not establish reuse of the overall Social Fabric Index."
+    },
+    {
+      "from": "DWP benefit-data family",
+      "to": "imd",
+      "kind": "input",
+      "type": "Shared source family",
+      "source": "https://www.gov.uk/government/statistics/english-indices-of-deprivation-2025/english-indices-of-deprivation-2025-statistical-release",
+      "note": "Universal Credit and other benefits contribute to deprivation measurement. This is a source family, not a claim of identical extracts or indicator definitions."
+    },
+    {
+      "from": "DWP benefit-data family",
+      "to": "wimd",
+      "kind": "input",
+      "type": "Shared source family",
+      "source": "https://www.gov.wales/welsh-index-multiple-deprivation-wimd-2025-technical-report-employment-domain-html",
+      "note": "Benefit data contributes to WIMD employment measurement. National eligibility, source extracts and indicator definitions may differ."
+    },
+    {
+      "from": "Social infrastructure and connections",
+      "to": "gpi",
+      "kind": "concept",
+      "type": "Thematic resemblance",
+      "source": "https://www.lloydsbankfoundation.org.uk/our-impact/good-place-index/",
+      "note": "Trusted connections and agency concern community conditions. Conceptual grouping only; no shared indicator asserted."
+    },
+    {
+      "from": "Social infrastructure and connections",
+      "to": "cni",
+      "kind": "concept",
+      "type": "Thematic resemblance",
+      "source": "https://ocsi.uk/2023/05/24/community-needs-index-2023/",
+      "note": "CNI measures civic assets, connections and engagement. This link does not assert identical underlying data."
+    },
+    {
+      "from": "Social infrastructure and connections",
+      "to": "sfi",
+      "kind": "concept",
+      "type": "Thematic resemblance",
+      "source": "https://ukonward.com/reports/2023-social-fabric-index/",
+      "note": "The Social Fabric Index covers relationships and civic infrastructure. This link does not assert reuse of a specific indicator."
+    },
+    {
+      "from": "Conditions for wellbeing",
+      "to": "gpi",
+      "kind": "concept",
+      "type": "Thematic resemblance",
+      "source": "https://www.lloydsbankfoundation.org.uk/about-us/what-were-up-to/who-is-furthest-from-being-in-a-good-place/",
+      "note": "The publisher describes a broader view of how people are doing, alongside established deprivation and community need indices."
+    },
+    {
+      "from": "Conditions for wellbeing",
+      "to": "tpi",
+      "kind": "concept",
+      "type": "Thematic resemblance",
+      "source": "https://www.centreforthrivingplaces.org/thriving-places-index/",
+      "note": "The TPI addresses local conditions, equality and sustainability. Similar purpose does not establish common measures."
+    },
+    {
+      "from": "Deprivation.org",
+      "to": "imd",
+      "kind": "organisation",
+      "type": "Research partnership",
+      "source": "https://www.gov.uk/government/statistics/english-indices-of-deprivation-2025/english-indices-of-deprivation-2025-frequently-asked-questions",
+      "note": "The 2025 English Indices of Deprivation, including its supplementary indices, were constructed by OCSI and Deprivation.org for MHCLG."
+    },
+    {
+      "from": "Deprivation.org",
+      "to": "idaci",
+      "kind": "organisation",
+      "type": "Research partnership",
+      "source": "https://www.gov.uk/government/statistics/english-indices-of-deprivation-2025/english-indices-of-deprivation-2025-frequently-asked-questions",
+      "note": "The 2025 English Indices of Deprivation, including its supplementary indices, were constructed by OCSI and Deprivation.org for MHCLG."
+    },
+    {
+      "from": "OCSI",
+      "to": "idaci",
+      "kind": "organisation",
+      "type": "Research partnership",
+      "source": "https://www.gov.uk/government/statistics/english-indices-of-deprivation-2025/english-indices-of-deprivation-2025-frequently-asked-questions",
+      "note": "The 2025 English Indices of Deprivation, including its supplementary indices, were constructed by OCSI and Deprivation.org for MHCLG."
     }
   ]
 }

@@ -1,0 +1,29 @@
+/* Evidence-first lineage chart; local scrolling keeps mobile page width intact. */
+#lineage-filters{display:flex;gap:.7rem 1.3rem;flex-wrap:wrap;margin:1rem 0}
+.lineage-filter{display:inline-flex;align-items:center;gap:.45rem;margin:0;font-size:.9rem;cursor:pointer}
+.lineage-filter input{accent-color:#385b4c}
+.lineage-line{display:inline-block;width:24px;border-top:3px solid}
+.lineage-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem;margin-bottom:.5rem}
+.lineage-toolbar select{min-width:0;max-width:100%;flex:0 1 360px}
+#lineage-graph{overflow:auto;max-width:100%;background:#f0efe6;border:1px solid #c8cbbd;border-radius:5px}
+.lineage-svg{width:100%;min-width:760px;display:block;overflow:visible}
+.lineage-column{font-size:16px;font-weight:600;fill:#35453b}
+.lineage-node{cursor:pointer;outline:none;transition:opacity .15s}
+.lineage-node rect{stroke:#a0aaa1;stroke-width:1;fill:#f8f6ef}
+.lineage-node.lineage-index rect{fill:#dde6dc;stroke:#688273}
+.lineage-node.lineage-evidence rect{fill:#f0e8d9;stroke:#b9a68e}
+.lineage-node text{font-size:14px;fill:#232d28;pointer-events:none}
+.lineage-node .lineage-edition{font-size:12px;fill:#526359}
+.lineage-node:hover rect,.lineage-node:focus rect,.lineage-node.is-selected rect{stroke:#31594a;stroke-width:3}
+.lineage-edge{stroke-width:2;opacity:.62;transition:opacity .15s,stroke-width .15s}
+.lineage-edge.is-active{stroke-width:3.3;opacity:1}
+.lineage-edge.is-muted{opacity:.08}
+.lineage-node.is-muted{opacity:.3}
+#lineage-detail{margin-top:1rem;border:1px solid #c8cbbd;background:#f8f6ef;padding:1rem;min-height:110px}
+.lineage-evidence,.lineage-related{padding-left:0;list-style:none;margin:.5rem 0}
+.lineage-evidence li,.lineage-related li{padding:.7rem 0;border-top:1px solid #d3d6ce;overflow-wrap:anywhere}
+.lineage-jump{border:0;padding:0;text-align:left;color:#31594a;text-decoration:underline;font-weight:600}
+.lineage-type{display:block;font-size:.8rem;font-weight:500;color:#526359}
+.lineage-evidence p{margin:.35rem 0}
+.lineage-related span{display:block;font-size:.85rem}
+@media(max-width:780px){.lineage-svg{min-width:820px}.lineage-filter{font-size:.85rem}}
