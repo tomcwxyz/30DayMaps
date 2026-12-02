@@ -5,7 +5,7 @@ on:
     paths:
       - 'web/index-of-indices/**'
       - 'explorations/index-of-indices/**'
-      - 'tests/index-of-indices.test.mjs'
+      - 'tests/index-of-indices*.mjs'
       - '.github/workflows/index-of-indices-check.yml'
   workflow_dispatch:
 permissions:
@@ -73,8 +73,25 @@ jobs:
           path: web/index-of-indices/
           retention-days: 7
           if-no-files-found: error
+      - name: Install browser test runner
+        run: |
+          npm install --no-save --package-lock=false --prefix /tmp/index-browser playwright@1.51.1
+          cp tests/index-of-indices-browser.mjs /tmp/index-browser/smoke.mjs
+          /tmp/index-browser/node_modules/.bin/playwright install --with-deps chromium
+      - name: Test statistics preview with real data
+        run: |
+          python -m http.server 8000 --directory web/index-of-indices >/tmp/index-server.log 2>&1 &
+          trap 'kill $!' EXIT
+          for i in $(seq 1 30); do curl -fs http://127.0.0.1:8000/ >/dev/null && break; sleep 1; done
+          node /tmp/index-browser/smoke.mjs
       - name: Prepare national geography
         run: python explorations/index-of-indices/boundaries.py web/index-of-indices/data/national-ranks.json web/index-of-indices/data/boundaries.geojson
+      - name: Test complete map preview
+        run: |
+          python -m http.server 8000 --directory web/index-of-indices >/tmp/index-server.log 2>&1 &
+          trap 'kill $!' EXIT
+          for i in $(seq 1 30); do curl -fs http://127.0.0.1:8000/ >/dev/null && break; sleep 1; done
+          REQUIRE_MAP=1 node /tmp/index-browser/smoke.mjs
       - uses: actions/upload-artifact@v4
         with:
           name: index-of-indices-preview
