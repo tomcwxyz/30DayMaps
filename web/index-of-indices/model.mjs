@@ -1,0 +1,47 @@
+export const domains = ['Opportunities','Wellbeing','Resilience','Trusted connections','Agency'];
+export const publishedWeights = [25.5,22.5,22.5,16.25,13.25];
+export function normalise(weights) {
+  if (weights.length!==5 || weights.some(w=>!Number.isFinite(w)||w<0)) throw Error('Five non-negative weights required');
+  const sum=weights.reduce((a,b)=>a+b,0);
+  if (!sum) throw Error('At least one weight must be positive');
+  return weights.map(w=>w/sum);
+}
+// Appendix G: rank 1 = weakest outcomes in the source, reverse before transform.
+export function transform(rank,n) {
+  if (!Number.isInteger(rank)||rank<1||rank>n) throw Error('Invalid domain rank');
+  return -23*Math.log1p(-((n+1-rank)/n)*(-Math.expm1(-100/23)));
+}
+export function score(ranks,n,weights) {
+  const w=normalise(weights);
+  if (ranks.length!==5) throw Error('Five ranks required');
+  return ranks.reduce((s,r,i)=>s+w[i]*transform(r,n),0);
+}
+export function rankRows(rows,weights) {
+  const n=rows.length;
+  const sorted=rows.map(r=>({...r,alternativeScore:score(r.domains,n,weights)})).sort((a,b)=>b.alternativeScore-a.alternativeScore||a.code.localeCompare(b.code));
+  let rank=1;
+  return sorted.map((r,i)=>{if(i && Math.abs(r.alternativeScore-sorted[i-1].alternativeScore)>1e-10)rank=i+1;return {...r,alternativeRank:rank,shift:r.rank-rank};});
+}
+export function validate(rows,expected=33755) {
+  if (!Array.isArray(rows)||rows.length!==expected) throw Error('Expected '+expected+' English LSOAs; do not rank a subset');
+  const seen=new Set();
+  for(const r of rows) {
+    if(!/^E010\d{5}$/.test(r.code)||seen.has(r.code)) throw Error('Invalid or duplicate LSOA: '+r.code);
+    seen.add(r.code);
+    if(!Number.isInteger(r.rank)||r.rank<1||r.rank>expected) throw Error('Invalid published rank: '+r.code);
+    if(!Array.isArray(r.domains)||r.domains.length!==5) throw Error('Missing domains: '+r.code);
+    r.domains.forEach(v=>transform(v,expected));
+    if(r.imd!=null && (!Number.isInteger(r.imd)||r.imd<1||r.imd>expected)) throw Error('Invalid IMD rank');
+  }
+  return rows;
+}
+export function compare(rows) {
+  const matched=rows.filter(r=>r.imd!=null), n=matched.length;
+  if(n!==rows.length) return null;
+  const avg=arr=>arr.reduce((a,b)=>a+b,0)/arr.length;
+  const x=avg(matched.map(r=>r.rank)),y=avg(matched.map(r=>r.imd));
+  let xy=0,xx=0,yy=0,overlap=0,g=0,m=0;
+  const cutoff=Math.ceil(n/10);
+  for(const r of matched){const a=r.rank-x,b=r.imd-y;xy+=a*b;xx+=a*a;yy+=b*b; if(r.rank<=cutoff)g++;if(r.imd<=cutoff)m++;if(r.rank<=cutoff&&r.imd<=cutoff)overlap++;}
+  return {n,correlation:xy/Math.sqrt(xx*yy),overlap,g,m};
+}
