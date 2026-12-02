@@ -39,3 +39,26 @@ jobs:
           name: index-of-indices-analysis
           path: /tmp/index-results/analysis.json
           retention-days: 7
+  preview:
+    needs: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install pandas xlrd
+      - name: Prepare static preview from original sources
+        run: |
+          mkdir -p /tmp/index-inputs web/index-of-indices/data
+          curl --fail --location --retry 2 --max-time 90 'https://www.lloydsbankfoundation.org.uk/media/hn4ffop0/good-place-index-and-domains-england.xls' -o /tmp/index-inputs/gpi.xls
+          curl --fail --location --retry 2 --max-time 90 'https://assets.publishing.service.gov.uk/media/691ded56d140bbbaa59a2a7d/File_7_IoD2025_All_Ranks_Scores_Deciles_Population_Denominators.csv' -o /tmp/index-inputs/imd.csv
+          python explorations/index-of-indices/prepare.py /tmp/index-inputs/gpi.xls --imd /tmp/index-inputs/imd.csv --output web/index-of-indices/data/national-ranks.json
+          python explorations/index-of-indices/boundaries.py web/index-of-indices/data/national-ranks.json web/index-of-indices/data/boundaries.geojson
+      - uses: actions/upload-artifact@v4
+        with:
+          name: index-of-indices-preview
+          path: web/index-of-indices/
+          retention-days: 7
+          if-no-files-found: error
