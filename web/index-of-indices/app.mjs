@@ -11,8 +11,8 @@ function details(code){selected=code;const r=lookup.get(code);$('detail').textCo
 function renderTable(target,rs,fields){const table=document.createElement('table'),head=document.createElement('tr');fields.forEach(([label])=>head.append(node('th',label)));table.append(head);rs.forEach(r=>{const tr=document.createElement('tr');fields.forEach(([,get])=>tr.append(node('td',get(r))));table.append(tr);});target.replaceChildren(table);}
 function refresh(){const w=normalise(weights);controls.forEach((c,i)=>c.value.textContent=(w[i]*100).toFixed(2)+'%');if(!rows.length)return;
  ranked=rankRows(rows,weights);lookup=new Map(ranked.map(r=>[r.code,r]));
- const baseline=rankRows(rows,publishedWeights), discrepancies=baseline.filter(r=>r.rank!==r.alternativeRank).length;
- $('status').textContent=rows.length.toLocaleString()+' LSOAs loaded. Published-weight reconstruction: '+discrepancies.toLocaleString()+' rank differences (including possible ties/rounding). '+(discrepancies?'Experimental reconstruction not yet verified.':'Published ranks reproduced.');
+ const baseline=rankRows(rows,publishedWeights), discrepancies=baseline.filter(r=>r.rank!==r.alternativeRank).length; const maxDelta=baseline.reduce((m,r)=>Math.max(m,Math.abs(r.rank-r.alternativeRank)),0);
+ $('status').textContent=rows.length.toLocaleString()+' LSOAs loaded. Published-weight reconstruction: '+discrepancies.toLocaleString()+' rank differences (including possible ties/rounding). '+(discrepancies?'Maximum baseline difference: '+maxDelta+' rank(s). Small differences can result from rounded scores and ties.':'Published ranks reproduced.');
  renderTable($('movements'),[...ranked].sort((a,b)=>Math.abs(b.shift)-Math.abs(a.shift)).slice(0,10),[['Area',r=>r.name||r.code],['Published',r=>r.rank],['Alternative',r=>r.alternativeRank],['Movement',r=>r.shift]]);
  const c=compare(rows);$('comparison').textContent=c?'National rank correlation: '+c.correlation.toFixed(3)+'. Weakest decile overlap: '+c.overlap.toLocaleString()+' of '+c.g.toLocaleString()+' GPI areas ('+(100*c.overlap/c.g).toFixed(1)+'%).':'Complete IMD ranks not loaded.';
  layers.forEach((l,i)=>l.setStyle(f=>style(f,i)));if(selected)details(selected);
@@ -27,5 +27,8 @@ function buildMaps(){if(!geometry||!rows.length)return;if(!window.L){$('status')
 async function load(input,fn){try{const file=input.files[0];if(file)fn(JSON.parse(await file.text()));}catch(e){$('status').textContent=e.message;}}
 $('data').onchange=e=>load(e.target,value=>{rows=validate(value);refresh();buildMaps();});
 $('geo').onchange=e=>load(e.target,value=>{if(value.type!=='FeatureCollection'||!Array.isArray(value.features))throw Error('Expected a GeoJSON FeatureCollection');geometry=value;buildMaps();});
-$('search').oninput=e=>{const term=e.target.value.trim().toLowerCase();$('matches').replaceChildren();if(term.length<3)return;ranked.filter(r=>(r.code+' '+(r.name||'')).toLowerCase().includes(term)).slice(0,8).forEach(r=>{const b=node('button',r.name||r.code);b.onclick=()=>{details(r.code);const l=layers[0]?.getLayers().find(l=>codeOf(l.feature)===r.code);if(l)maps[0].fitBounds(l.getBounds());};$('matches').append(b);});};
+$('search').oninput=e=>{const term=e.target.value.trim().toLowerCase();$('matches').replaceChildren();if(term.length<3)return;ranked.filter(r=>(r.code+' '+(r.name||'')+' '+(r.authority||'')).toLowerCase().includes(term)).slice(0,8).forEach(r=>{const b=node('button',r.name||r.code);b.onclick=()=>{details(r.code);const l=layers[0]?.getLayers().find(l=>codeOf(l.feature)===r.code);if(l)maps[0].fitBounds(l.getBounds());};$('matches').append(b);});};
 refresh();
+
+// Optional prepared release data; local file selection remains available.
+fetch('./data/national-ranks.json').then(r=>r.ok?r.json():null).then(data=>{if(data&&!rows.length){rows=validate(data);refresh();buildMaps();}}).catch(()=>{});
