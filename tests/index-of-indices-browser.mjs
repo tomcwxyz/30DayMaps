@@ -9,7 +9,7 @@ try{
   page.on('pageerror',e=>errors.push(e.message));
   await page.goto(base,{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>document.querySelector('#status')?.textContent.includes('33,755'),{},{timeout:60000});
-  assert.equal(await page.locator('#weights input').count(),6);
+  assert.equal(await page.locator('#weights input').count(),5);
   assert.match(await page.locator('#comparison').innerText(),/0\.895/);
   assert.match(await page.locator('#comparison').innerText(),/2,509/);
   assert.equal(await page.locator('#domain-comparison table tr').count(),6);
