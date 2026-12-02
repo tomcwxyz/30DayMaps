@@ -5,9 +5,9 @@ on:
     branches: [main]
     paths:
       - 'web/moss/**'
-      - 'web/index-of-indices/**'
-      - 'explorations/index-of-indices/**'
-      - 'tests/index-of-indices*.mjs'
+      - 'web/gallery/**'
+      - 'scripts/build_map_gallery.py'
+      - 'tests/test_map_gallery.py'
       - 'web/day05-wildlife/**'
       - 'tests/day05-media.test.cjs'
       - 'web/day05-dale-head/**'
@@ -31,9 +31,9 @@ on:
   pull_request:
     paths:
       - 'web/moss/**'
-      - 'web/index-of-indices/**'
-      - 'explorations/index-of-indices/**'
-      - 'tests/index-of-indices*.mjs'
+      - 'web/gallery/**'
+      - 'scripts/build_map_gallery.py'
+      - 'tests/test_map_gallery.py'
       - 'web/day05-wildlife/**'
       - 'web/day05-dale-head/**'
       - 'web/day08-utopia/**'
@@ -44,6 +44,10 @@ on:
       - 'tests/test_day08_day09.py'
       - '.github/workflows/pages-moss.yml'
   workflow_dispatch:
+  workflow_run:
+    workflows: ['Day 04 — print exports from real NBN moss maps']
+    types: [completed]
+    branches: [main]
 
 permissions:
   contents: read
@@ -55,6 +59,7 @@ concurrency:
 
 jobs:
   build:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-24.04
     steps:
       - name: Check out the real moss map and NBN data
@@ -186,7 +191,10 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p _site
+          # Preserve existing direct print and data URLs, and give the moss explorer its own page.
           cp -a web/moss/. _site/
+          mkdir -p _site/moss
+          cp -a web/moss/. _site/moss/
           mkdir -p _site/day05-wildlife _site/day05-dale-head
           cp -a web/day05-wildlife/. _site/day05-wildlife/
           cp -a web/day05-dale-head/. _site/day05-dale-head/
@@ -276,17 +284,16 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-      - name: Build and validate Index of Indices
+      - name: Build and verify the map gallery homepage
         run: |
-          set -euo pipefail
-          bash explorations/index-of-indices/build-preview.sh _site/index-of-indices
-          npx playwright install --with-deps chromium
-          cp tests/index-of-indices-browser.mjs scripts/.index-of-indices-browser.mjs
-          python -m http.server 8022 --directory _site/index-of-indices >/tmp/index-pages-server.log 2>&1 &
-          pid=$!
-          trap 'kill "$pid"; rm -f scripts/.index-of-indices-browser.mjs' EXIT
-          for i in $(seq 1 30); do curl -fs http://127.0.0.1:8022/ >/dev/null && break; sleep 1; done
-          REQUIRE_MAP=1 PREVIEW_URL=http://127.0.0.1:8022 node scripts/.index-of-indices-browser.mjs
+          python -m unittest discover -s tests -p 'test_map_gallery.py'
+          mkdir -p _site/gallery-fonts
+          cp web/peaks/fonts/jost-latin-400-normal.woff2 _site/gallery-fonts/
+          python scripts/build_map_gallery.py _site
+          test -s _site/moss/index.html
+          test -s _site/moss/moss.geojson
+          test -s _site/gallery.css
+          grep -q '30DayMaps — a collection of cartographic side quests' _site/index.html
       - name: Upload GitHub Pages artefact
         uses: actions/upload-pages-artifact@v4
         with:
@@ -310,25 +317,22 @@ jobs:
         id: deployment
         uses: actions/deploy-pages@v4
 
-      - name: Verify published Index of Indices assets
+      - name: Verify the published gallery and moss map
         env:
           PAGE_ROOT: ${{ steps.deployment.outputs.page_url }}
         run: |
           python - <<'PY'
-          import json, os, time, urllib.request
-          root=os.environ["PAGE_ROOT"].rstrip("/")+"/index-of-indices/"
+          import os, time, urllib.request
+          root=os.environ["PAGE_ROOT"].rstrip("/")+"/"
           for attempt in range(12):
               try:
                   def read(path):
-                      with urllib.request.urlopen(root+path+"?revision="+os.environ["GITHUB_SHA"],timeout=40) as r:
+                      with urllib.request.urlopen(root+path+"?revision="+os.environ["GITHUB_SHA"],timeout=25) as r:
                           return r.read()
-                  assert b"Who says it's a good place?" in read("")
-                  rows=json.loads(read("data/national-ranks.json"))
-                  geo=json.loads(read("data/boundaries.geojson"))
-                  assert len(rows)==33755
-                  assert len(geo["features"])==33755
-                  assert {r["code"] for r in rows}=={f["properties"]["LSOA21CD"] for f in geo["features"]}
-                  print("Verified deployed national map data")
+                  assert b"30DayMaps" in read("")
+                  assert b"Maps to explore" in read("")
+                  assert b"gathers no moss" in read("moss/").lower()
+                  assert b"FeatureCollection" in read("moss/moss.geojson")[:1000]
                   break
               except Exception:
                   if attempt==11: raise
