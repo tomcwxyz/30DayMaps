@@ -39,6 +39,12 @@ jobs:
           name: index-of-indices-analysis
           path: /tmp/index-results/analysis.json
           retention-days: 7
+      - uses: actions/upload-artifact@v4
+        with:
+          name: index-of-indices-national-data
+          path: /tmp/index-results/national-ranks.json
+          retention-days: 7
+          if-no-files-found: error
   preview:
     needs: validate
     runs-on: ubuntu-latest
@@ -48,14 +54,27 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m pip install pandas xlrd
-      - name: Prepare static preview from original sources
+      - uses: actions/download-artifact@v4
+        with:
+          name: index-of-indices-national-data
+          path: web/index-of-indices/data
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Vendor pinned map library
         run: |
-          mkdir -p /tmp/index-inputs web/index-of-indices/data
-          curl --fail --location --retry 2 --max-time 90 'https://www.lloydsbankfoundation.org.uk/media/hn4ffop0/good-place-index-and-domains-england.xls' -o /tmp/index-inputs/gpi.xls
-          curl --fail --location --retry 2 --max-time 90 'https://assets.publishing.service.gov.uk/media/691ded56d140bbbaa59a2a7d/File_7_IoD2025_All_Ranks_Scores_Deciles_Population_Denominators.csv' -o /tmp/index-inputs/imd.csv
-          python explorations/index-of-indices/prepare.py /tmp/index-inputs/gpi.xls --imd /tmp/index-inputs/imd.csv --output web/index-of-indices/data/national-ranks.json
-          python explorations/index-of-indices/boundaries.py web/index-of-indices/data/national-ranks.json web/index-of-indices/data/boundaries.geojson
+          npm install --no-save --package-lock=false --prefix /tmp/index-vendor leaflet@1.9.4
+          mkdir -p web/index-of-indices/vendor
+          cp -r /tmp/index-vendor/node_modules/leaflet/dist/* web/index-of-indices/vendor/
+          sed -i 's|https://unpkg.com/leaflet@1.9.4/dist/|./vendor/|g' web/index-of-indices/index.html
+      - uses: actions/upload-artifact@v4
+        with:
+          name: index-of-indices-statistics-preview
+          path: web/index-of-indices/
+          retention-days: 7
+          if-no-files-found: error
+      - name: Prepare national geography
+        run: python explorations/index-of-indices/boundaries.py web/index-of-indices/data/national-ranks.json web/index-of-indices/data/boundaries.geojson
       - uses: actions/upload-artifact@v4
         with:
           name: index-of-indices-preview
