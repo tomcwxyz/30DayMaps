@@ -6,6 +6,9 @@ on:
     paths:
       - 'web/moss/**'
       - 'web/gallery/**'
+      - 'web/index-of-indices/**'
+      - 'explorations/index-of-indices/**'
+      - 'tests/index-of-indices*.mjs'
       - 'scripts/build_map_gallery.py'
       - 'tests/test_map_gallery.py'
       - 'web/day05-wildlife/**'
@@ -32,6 +35,9 @@ on:
     paths:
       - 'web/moss/**'
       - 'web/gallery/**'
+      - 'web/index-of-indices/**'
+      - 'explorations/index-of-indices/**'
+      - 'tests/index-of-indices*.mjs'
       - 'scripts/build_map_gallery.py'
       - 'tests/test_map_gallery.py'
       - 'web/day05-wildlife/**'
@@ -284,6 +290,16 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+      - name: Build and validate Index of Indices
+        run: |
+          set -euo pipefail
+          bash explorations/index-of-indices/build-preview.sh _site/index-of-indices
+          npx playwright install --with-deps chromium
+          python -m http.server 8022 --directory _site/index-of-indices >/tmp/index-pages-server.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid"' EXIT
+          for i in $(seq 1 30); do curl -fs http://127.0.0.1:8022/ >/dev/null && break; sleep 1; done
+          REQUIRE_MAP=1 PREVIEW_URL=http://127.0.0.1:8022 node tests/index-of-indices-browser.mjs
       - name: Build and verify the map gallery homepage
         run: |
           python -m unittest discover -s tests -p 'test_map_gallery.py'
@@ -335,6 +351,14 @@ jobs:
                   for route in ("moss/", "day05-wildlife/", "day05-dale-head/", "day08-utopia/", "day09-urban-rural/"):
                       assert ('href="'+route+'"').encode() in gallery, f"Missing gallery link: {route}"
                       assert b"<html" in read(route).lower(), f"Missing published map: {route}"
+                  assert b'href="index-of-indices/"' in gallery
+                  assert b"Who says it's a good place?" in read("index-of-indices/")
+                  import json
+                  ranks=json.loads(read("index-of-indices/data/national-ranks.json"))
+                  geo=json.loads(read("index-of-indices/data/boundaries.geojson"))
+                  assert len(ranks)==33755 and len(geo["features"])==33755
+                  assert {r["code"] for r in ranks}=={g["properties"]["LSOA21CD"] for g in geo["features"]}
+                  assert b"Thriving Places Index" in read("index-of-indices/catalogue.json")
                   assert b"gathers no moss" in read("moss/").lower()
                   assert b"FeatureCollection" in read("moss/moss.geojson")[:1000]
                   print("Verified gallery and all five published interactive map links:", root)
