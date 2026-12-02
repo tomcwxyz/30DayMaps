@@ -13,11 +13,7 @@ sha256sum "$work/gpi.xls" "$work/imd.csv"
 python explorations/index-of-indices/prepare.py "$work/gpi.xls" --imd "$work/imd.csv" --output "$target/data/national-ranks.json"
 node --test tests/index-of-indices.test.mjs
 node explorations/index-of-indices/analyse.mjs "$target/data/national-ranks.json" "$target/data/analysis.json"
-if [[ -n "${INDEX_BOUNDARY_FILE:-}" ]]; then
-  python explorations/index-of-indices/boundaries.py "$target/data/national-ranks.json" "$target/data/boundaries.geojson" --local "$INDEX_BOUNDARY_FILE"
-else
-  python explorations/index-of-indices/boundaries.py "$target/data/national-ranks.json" "$target/data/boundaries.geojson"
-fi
+bash explorations/index-of-indices/fetch-boundaries.sh "$target/data/national-ranks.json" "$target/data/boundaries.geojson"
 npm install --no-save --package-lock=false --prefix "$work/vendor" leaflet@1.9.4
 mkdir -p "$target/vendor"
 cp -r "$work/vendor/node_modules/leaflet/dist/"* "$target/vendor/"
