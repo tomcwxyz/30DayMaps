@@ -1,4 +1,4 @@
-"""Fetch England-only ONS 2021 BSC boundaries in bounded batches."""
+"""Fetch complete national ONS 2021 BSC boundaries in bounded batches."""
 import argparse
 import json
 import sys
@@ -59,8 +59,10 @@ def main():
     args=parser.parse_args()
     ranks=json.loads(Path(args.ranks).read_text())
     expected={r["code"] for r in ranks}
-    if len(expected)!=33755 or len(ranks)!=33755:
-        raise ValueError("Expected complete English 2021 LSOA ranks")
+    import re
+    national = (len(expected)==33755 and all(re.fullmatch(r"E010\d{5}",c) for c in expected)) or (len(expected)==1917 and all(re.fullmatch(r"W010\d{5}",c) for c in expected))
+    if not national or len(ranks)!=len(expected):
+        raise ValueError("Expected complete English or Welsh 2021 LSOA ranks")
     if args.local:
         features=local(expected,args.local)
         Path(args.output).write_text(json.dumps({"type":"FeatureCollection","features":features},separators=(",",":")))

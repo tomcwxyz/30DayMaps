@@ -23,11 +23,12 @@ export function rankRows(rows,weights) {
   let rank=1;
   return sorted.map((r,i)=>{if(i && Math.abs(r.alternativeScore-sorted[i-1].alternativeScore)>1e-10)rank=i+1;return {...r,alternativeRank:rank,shift:r.rank-rank};});
 }
-export function validate(rows,expected=33755) {
-  if (!Array.isArray(rows)||rows.length!==expected) throw Error('Expected '+expected+' English LSOAs; do not rank a subset');
+export const nations = {england:{count:33755,prefix:'E',name:'England',deprivation:'IMD'},wales:{count:1917,prefix:'W',name:'Wales',deprivation:'WIMD'}};
+export function validate(rows,expected=33755,prefix='E') {
+  if (!Array.isArray(rows)||rows.length!==expected) throw Error('Expected '+expected+' national LSOAs; do not rank a subset');
   const seen=new Set();
   for(const r of rows) {
-    if(!/^E010\d{5}$/.test(r.code)||seen.has(r.code)) throw Error('Invalid or duplicate LSOA: '+r.code);
+    if(!new RegExp('^'+prefix+'010\\d{5}$').test(r.code)||seen.has(r.code)) throw Error('Invalid or duplicate LSOA: '+r.code);
     seen.add(r.code);
     if(!Number.isInteger(r.rank)||r.rank<1||r.rank>expected) throw Error('Invalid published rank: '+r.code);
     if(!Array.isArray(r.domains)||r.domains.length!==5) throw Error('Missing domains: '+r.code);

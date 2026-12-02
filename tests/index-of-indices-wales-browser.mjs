@@ -1,0 +1,35 @@
+import assert from 'node:assert/strict';
+import {chromium} from 'playwright';
+const base=(process.env.PREVIEW_URL||'http://127.0.0.1:8000').replace(/\/$/,'');
+const browser=await chromium.launch({headless:true});
+try{
+ const page=await browser.newPage({viewport:{width:1280,height:900}});
+ const errors=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ await page.goto(base+'/wales/',{waitUntil:'domcontentloaded'});
+ await page.waitForFunction(()=>document.querySelector('#status')?.textContent.includes('1,917'),{},{timeout:60000});
+ assert.equal(await page.locator('html').getAttribute('data-nation'),'wales');
+ assert.match(await page.locator('#status').innerText(),/0 rank differences; maximum 0/);
+ assert.equal(await page.locator('#weights input').count(),5);
+ const data=await page.evaluate(async()=>await (await fetch('./data/national-ranks.json')).json());
+ assert.equal(data.length,1917);
+ assert.ok(data.every(r=>/^W010\d{5}$/.test(r.code)&&Number.isInteger(r.imd)));
+ await page.locator('#equal').click();
+ await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('20 of'));
+ await page.locator('#agency').click();
+ await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('58 of'));
+ assert.match(await page.locator('#comparison').innerText(),/National rank correlation:/);
+ await page.locator('#mode').selectOption('domain4');
+ assert.equal(await page.locator('#left-title').innerText(),'WIMD 2025');
+ assert.equal(await page.locator('#right-title').innerText(),'Agency');
+ await page.waitForFunction(()=>document.querySelector('#left canvas')&&document.querySelector('#right canvas'),{},{timeout:90000});
+ await page.locator('#mode').selectOption('overlap');
+ assert.match(await page.locator('#legend').innerText(),/WIMD only/);
+ await page.locator('#search').fill(data[0].code);
+ await page.locator('#matches button').first().click();
+ assert.match(await page.locator('#detail').innerText(),/WIMD/);
+ await page.setViewportSize({width:390,height:844});
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+2),'Welsh mobile page overflows');
+ assert.deepEqual(errors,[]);
+ console.log('Welsh national browser smoke test passed');
+}finally{await browser.close()}

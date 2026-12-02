@@ -300,6 +300,7 @@ jobs:
           trap 'kill "$pid"' EXIT
           for i in $(seq 1 30); do curl -fs http://127.0.0.1:8022/ >/dev/null && break; sleep 1; done
           REQUIRE_MAP=1 PREVIEW_URL=http://127.0.0.1:8022 node tests/index-of-indices-browser.mjs
+          PREVIEW_URL=http://127.0.0.1:8022 node tests/index-of-indices-wales-browser.mjs
       - name: Build and verify the map gallery homepage
         run: |
           python -m unittest discover -s tests -p 'test_map_gallery.py'
@@ -359,6 +360,12 @@ jobs:
                   assert len(ranks)==33755 and len(geo["features"])==33755
                   assert {r["code"] for r in ranks}=={g["properties"]["LSOA21CD"] for g in geo["features"]}
                   assert b"Thriving Places Index" in read("index-of-indices/catalogue.json")
+                  assert b'data-nation="wales"' in read("index-of-indices/wales/")
+                  wr=json.loads(read("index-of-indices/wales/data/national-ranks.json"))
+                  wg=json.loads(read("index-of-indices/wales/data/boundaries.geojson"))
+                  assert len(wr)==1917 and len(wg["features"])==1917
+                  assert {r["code"] for r in wr}=={g["properties"]["LSOA21CD"] for g in wg["features"]}
+                  assert all(r["code"].startswith("W010") and isinstance(r["imd"],int) for r in wr)
                   assert b"gathers no moss" in read("moss/").lower()
                   assert b"FeatureCollection" in read("moss/moss.geojson")[:1000]
                   print("Verified gallery and all five published interactive map links:", root)

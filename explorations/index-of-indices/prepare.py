@@ -5,6 +5,7 @@ from pathlib import Path
 import pandas as pd
 
 N = 33755
+PREFIX = 'E'
 DOMAIN_KEYS = ("opportunities", "wellbeing", "resilience", "connections", "agency")
 
 def read(path, sheet, header):
@@ -21,13 +22,15 @@ def ranks(frame, col, direction):
 
 def codes(frame, col):
     vals = frame[col].str.strip()
-    if len(vals) != N or not vals.str.fullmatch(r"E010\d{5}").fillna(False).all() or vals.duplicated().any():
-        raise ValueError("Expected 33,755 distinct English 2021 LSOA codes")
+    if len(vals) != N or not vals.str.fullmatch(PREFIX + r"010\d{5}").fillna(False).all() or vals.duplicated().any():
+        raise ValueError(f"Expected {N:,} distinct national 2021 LSOA codes")
     return vals
 
 def main():
+    global N, PREFIX
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("gpi")
+    p.add_argument("--nation",choices=["england","wales"],default="england")
     p.add_argument("--sheet", default=0)
     p.add_argument("--header", type=int, default=0, help="zero-based header row")
     p.add_argument("--inspect", action="store_true")
@@ -43,6 +46,7 @@ def main():
     p.add_argument("--imd-header", type=int, default=0)
     p.add_argument("--output", default="national-ranks.json")
     a = p.parse_args()
+    if a.nation == 'wales': N, PREFIX = 1917, 'W'
     sheet = int(a.sheet) if str(a.sheet).isdigit() else a.sheet
     if a.inspect:
         if Path(a.gpi).suffix.lower() != ".csv":

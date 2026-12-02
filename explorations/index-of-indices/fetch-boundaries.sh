@@ -24,8 +24,8 @@ Rscript - "$work/lsoa.rda" "$work/lsoa.geojson" <<'RS'
 args <- commandArgs(trailingOnly=TRUE)
 load(args[1])
 stopifnot(inherits(boundaries_lsoa21, "sf"), nrow(boundaries_lsoa21)==35672)
-data <- boundaries_lsoa21[startsWith(boundaries_lsoa21$lsoa21_code,"E"), c("lsoa21_code","geometry")]
-stopifnot(nrow(data)==33755, !anyDuplicated(data$lsoa21_code))
+data <- boundaries_lsoa21[, c("lsoa21_code","geometry")]
+stopifnot(!anyDuplicated(data$lsoa21_code))
 data <- sf::st_transform(data, 4326)
 sf::st_write(data,args[2],driver="GeoJSON",quiet=TRUE)
 RS
