@@ -21,14 +21,37 @@ def get(params):
             if attempt==2: raise
             time.sleep(2**attempt)
 
+def bulk(expected):
+    # Official ArcGIS Hub download for the ONS BSC V4 item.
+    url="https://hub.arcgis.com/api/v3/datasets/04c65a08ecff4858bffc16e9ca9356f4_0/downloads/data?format=geojson&spatialRefId=4326"
+    with urllib.request.urlopen(urllib.request.Request(url,headers={"User-Agent":"30DayMaps/IndexOfIndices"}),timeout=180) as response:
+        data=json.load(response)
+    features=[]
+    for f in data.get("features",[]):
+        code=f.get("properties",{}).get("LSOA21CD")
+        if code in expected:
+            if not f.get("geometry") or f["geometry"]["type"] not in ("Polygon","MultiPolygon"):
+                raise ValueError("Invalid feature "+code)
+            features.append({"type":"Feature","properties":{"LSOA21CD":code},"geometry":f["geometry"]})
+    if len(features)!=len(expected) or {f["properties"]["LSOA21CD"] for f in features}!=expected:
+        raise ValueError("Bulk boundary coverage mismatch")
+    return features
+
 def main():
     ranks=json.loads(Path(sys.argv[1]).read_text())
     expected={r["code"] for r in ranks}
+    try:
+        features=bulk(expected)
+        Path(sys.argv[2]).write_text(json.dumps({"type":"FeatureCollection","features":features},separators=(",",":")))
+        print("Validated bulk boundary coverage:",len(features))
+        return
+    except Exception as exc:
+        print("Bulk download unavailable; attempting service batches:",exc)
     features=[]
     seen=set()
     ordered=sorted(expected)
-    for start in range(0,len(ordered),400):
-        batch=ordered[start:start+400]
+    for start in range(0,len(ordered),200):
+        batch=ordered[start:start+200]
         where="LSOA21CD IN ("+",".join("'"+x+"'" for x in batch)+")"
         data=get({"where":where,"outFields":"LSOA21CD","returnGeometry":"true","outSR":"4326","f":"geojson"})
         returned=data.get("features",[])
