@@ -5,6 +5,9 @@ on:
     branches: [main]
     paths:
       - 'web/moss/**'
+      - 'web/index-of-indices/**'
+      - 'explorations/index-of-indices/**'
+      - 'tests/index-of-indices*.mjs'
       - 'web/day05-wildlife/**'
       - 'tests/day05-media.test.cjs'
       - 'web/day05-dale-head/**'
@@ -28,6 +31,9 @@ on:
   pull_request:
     paths:
       - 'web/moss/**'
+      - 'web/index-of-indices/**'
+      - 'explorations/index-of-indices/**'
+      - 'tests/index-of-indices*.mjs'
       - 'web/day05-wildlife/**'
       - 'web/day05-dale-head/**'
       - 'web/day08-utopia/**'
@@ -270,13 +276,23 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+      - name: Build and validate Index of Indices
+        run: |
+          set -euo pipefail
+          bash explorations/index-of-indices/build-preview.sh _site/index-of-indices
+          cp tests/index-of-indices-browser.mjs scripts/.index-of-indices-browser.mjs
+          python -m http.server 8022 --directory _site/index-of-indices >/tmp/index-pages-server.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid"; rm -f scripts/.index-of-indices-browser.mjs' EXIT
+          for i in $(seq 1 30); do curl -fs http://127.0.0.1:8022/ >/dev/null && break; sleep 1; done
+          REQUIRE_MAP=1 PREVIEW_URL=http://127.0.0.1:8022 node scripts/.index-of-indices-browser.mjs
       - name: Upload GitHub Pages artefact
         uses: actions/upload-pages-artifact@v4
         with:
           path: _site
 
   deploy:
-    if: github.event_name != 'pull_request'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-24.04
     permissions:
@@ -292,6 +308,31 @@ jobs:
       - name: Deploy static map experiences
         id: deployment
         uses: actions/deploy-pages@v4
+
+      - name: Verify published Index of Indices assets
+        env:
+          PAGE_ROOT: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          python - <<'PY'
+          import json, os, time, urllib.request
+          root=os.environ["PAGE_ROOT"].rstrip("/")+"/index-of-indices/"
+          for attempt in range(12):
+              try:
+                  def read(path):
+                      with urllib.request.urlopen(root+path+"?revision="+os.environ["GITHUB_SHA"],timeout=40) as r:
+                          return r.read()
+                  assert b"Who says it's a good place?" in read("")
+                  rows=json.loads(read("data/national-ranks.json"))
+                  geo=json.loads(read("data/boundaries.geojson"))
+                  assert len(rows)==33755
+                  assert len(geo["features"])==33755
+                  assert {r["code"] for r in rows}=={f["properties"]["LSOA21CD"] for f in geo["features"]}
+                  print("Verified deployed national map data")
+                  break
+              except Exception:
+                  if attempt==11: raise
+                  time.sleep(10)
+          PY
 
       - name: Verify published Day 8 and Day 9 real-data assets
         env:
