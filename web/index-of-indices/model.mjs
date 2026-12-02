@@ -18,7 +18,8 @@ export function score(ranks,n,weights) {
 }
 export function rankRows(rows,weights) {
   const n=rows.length;
-  const sorted=rows.map(r=>({...r,alternativeScore:score(r.domains,n,weights)})).sort((a,b)=>b.alternativeScore-a.alternativeScore||a.code.localeCompare(b.code));
+  const w=normalise(weights);
+  const sorted=rows.map(r=>({...r,alternativeScore:r.scores ? r.scores.reduce((a,v,i)=>a+v*w[i],0) : score(r.domains,n,weights)})).sort((a,b)=>b.alternativeScore-a.alternativeScore||a.code.localeCompare(b.code));
   let rank=1;
   return sorted.map((r,i)=>{if(i && Math.abs(r.alternativeScore-sorted[i-1].alternativeScore)>1e-10)rank=i+1;return {...r,alternativeRank:rank,shift:r.rank-rank};});
 }
@@ -30,6 +31,7 @@ export function validate(rows,expected=33755) {
     seen.add(r.code);
     if(!Number.isInteger(r.rank)||r.rank<1||r.rank>expected) throw Error('Invalid published rank: '+r.code);
     if(!Array.isArray(r.domains)||r.domains.length!==5) throw Error('Missing domains: '+r.code);
+    if(r.scores!=null && (!Array.isArray(r.scores)||r.scores.length!==5||r.scores.some(v=>!Number.isFinite(v)||v<0||v>100.00001))) throw Error("Invalid transformed scores: "+r.code);
     r.domains.forEach(v=>transform(v,expected));
     if(r.imd!=null && (!Number.isInteger(r.imd)||r.imd<1||r.imd>expected)) throw Error('Invalid IMD rank');
   }
