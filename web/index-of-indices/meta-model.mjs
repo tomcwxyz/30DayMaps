@@ -17,6 +17,7 @@ export const initial={
  cni:{method:[2,'Published methodology; open release announced, download not yet independently checked.']},
  sfi:{method:[1,'Public methodological description; full pipeline not yet audited.']},
  idaci:{access:[2,'Official File 7 contains scores and ranks.'],method:[1,'Official statistical release and technical report cover the supplementary measure.'],licence:[2,'Government information under OGL, subject to third-party exceptions.']},
+ wimd:{access:[2,'Official overall/domain rank workbook downloaded; all 1,917 ranks joined.'],method:[2,'Detailed official technical report and domain chapters.'],licence:[2,'DataMapWales overall-rank layer explicitly uses OGL; this assessment applies to that output, not all inputs.'],uncertainty:[1,'Guidance documents indicator and geography changes and limits of comparability.']},
  tpi:{access:[1,'Public dashboard and indicator list; complete dataset offered through packages.'],method:[2,'Detailed methodology published.'],uncertainty:[1,'Publisher describes missing data and changes affecting comparability.']}
 };
 export function evaluate(weights,ratings){

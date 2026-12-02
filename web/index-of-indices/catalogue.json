@@ -224,6 +224,58 @@
         "participation": "Not yet assessed",
         "uncertainty": "Missing-data and indicator-change limitations described; statistical uncertainty not assessed"
       }
+    },
+    {
+      "id": "wimd",
+      "name": "Welsh Index of Multiple Deprivation (WIMD)",
+      "edition": "2025",
+      "publisher": "Welsh Government",
+      "geography": "Wales",
+      "unit": "2021 LSOA",
+      "purpose": "Relative multiple deprivation across all 1,917 Welsh neighbourhoods",
+      "domains": [
+        "Income (22%)",
+        "Employment (20%)",
+        "Health (15%)",
+        "Education (14%)",
+        "Access to Services (10%)",
+        "Housing (9%)",
+        "Community Safety (5%)",
+        "Physical Environment (5%)"
+      ],
+      "method": "54 indicators across eight domains; weighted transformed domain scores. Domain weights reflect expert advice and indicator quality. Within-domain weighting methods differ.",
+      "access": "Public overall and domain ranks, groupings and indicator tables via ODS and StatsWales; geographic overall ranks via DataMapWales.",
+      "licence": "Open Government Licence explicitly stated for the published DataMapWales overall-rank layer; check individual underlying datasets.",
+      "caveat": "Relative deprivation, not individual deprivation or absolute change. Geography, indicators and weights changed since 2019; not directly comparable to English IMD.",
+      "sources": [
+        [
+          "Official release and rank workbook",
+          "https://www.gov.wales/welsh-index-multiple-deprivation-2025"
+        ],
+        [
+          "Technical report",
+          "https://www.gov.wales/welsh-index-multiple-deprivation-wimd-2025-technical-report-html"
+        ],
+        [
+          "Guidance",
+          "https://www.gov.wales/welsh-index-multiple-deprivation-wimd-2025-guidance-html"
+        ],
+        [
+          "StatsWales ranks",
+          "https://stats.gov.wales/en-GB/9706edd9-73ad-4902-bb12-7ccd7038626e"
+        ],
+        [
+          "Licensed overall rank layer",
+          "https://datamap.gov.wales/layers/geonode%3Awimd2025_overall"
+        ]
+      ],
+      "audit": {
+        "method": "Documented",
+        "output": "Downloaded and validated all 1,917 ranks",
+        "reproduction": "Overall ranks imported, not independently reconstructed",
+        "participation": "Public consultation documented; resident influence not assessed",
+        "uncertainty": "Comparability and indicator limitations documented; quantified uncertainty not assessed"
+      }
     }
   ],
   "links": [
@@ -262,6 +314,18 @@
       "to": "cni",
       "type": "Methodology partner",
       "source": "https://localtrust.org.uk/evidence-insights/community-needs-index-cni-2023/"
+    },
+    {
+      "from": "DWP Universal Credit and legacy benefit data",
+      "to": "wimd",
+      "type": "Income and employment indicator inputs",
+      "source": "https://www.gov.wales/welsh-index-multiple-deprivation-wimd-2025-technical-report-employment-domain-html"
+    },
+    {
+      "from": "DWP Universal Credit and legacy benefit data",
+      "to": "imd",
+      "type": "Shared benefit-data indicator development",
+      "source": "https://www.gov.wales/welsh-index-multiple-deprivation-wimd-2025-technical-report-income-domain-html"
     }
   ]
 }
