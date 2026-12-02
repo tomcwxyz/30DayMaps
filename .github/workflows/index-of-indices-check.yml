@@ -1,0 +1,41 @@
+name: Index of Indices data check
+on:
+  push:
+    branches: [feat/index-of-indices]
+    paths:
+      - 'web/index-of-indices/**'
+      - 'explorations/index-of-indices/**'
+      - 'tests/index-of-indices.test.mjs'
+      - '.github/workflows/index-of-indices-check.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: node --test tests/index-of-indices.test.mjs && node --check web/index-of-indices/app.mjs
+      - run: python -m pip install pandas xlrd
+      - name: Download official inputs
+        run: |
+          mkdir -p /tmp/index-inputs /tmp/index-results
+          curl --fail --location --retry 2 --max-time 90 'https://www.lloydsbankfoundation.org.uk/media/hn4ffop0/good-place-index-and-domains-england.xls' -o /tmp/index-inputs/gpi.xls
+          curl --fail --location --retry 2 --max-time 90 'https://assets.publishing.service.gov.uk/media/691ded56d140bbbaa59a2a7d/File_7_IoD2025_All_Ranks_Scores_Deciles_Population_Denominators.csv' -o /tmp/index-inputs/imd.csv
+          sha256sum /tmp/index-inputs/*
+      - name: Join national data
+        run: python explorations/index-of-indices/prepare.py /tmp/index-inputs/gpi.xls --imd /tmp/index-inputs/imd.csv --output /tmp/index-results/national-ranks.json
+      - name: Validate baseline and compare scenarios
+        run: node explorations/index-of-indices/analyse.mjs /tmp/index-results/national-ranks.json /tmp/index-results/analysis.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: index-of-indices-analysis
+          path: /tmp/index-results/analysis.json
+          retention-days: 7
