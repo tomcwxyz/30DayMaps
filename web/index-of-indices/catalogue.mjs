@@ -5,7 +5,7 @@ function table(target,headers,rows){const t=el('table'),head=el('tr');headers.fo
 export async function loadCatalogue(){
  const status=document.getElementById('catalogue-status'),root=document.getElementById('catalogue-results');
  try{
-  const res=await fetch('./catalogue.json');if(!res.ok)throw Error('Catalogue could not be downloaded');
+  const res=await fetch(new URL('./catalogue.json',import.meta.url));if(!res.ok)throw Error('Catalogue could not be downloaded');
   const data=await res.json(),indices=data.indices;
   mountLineage(data,document.getElementById('lineage'));
   const query=document.getElementById('catalogue-search'),unit=document.getElementById('catalogue-unit');
