@@ -21,9 +21,8 @@ def get(params):
             if attempt==2: raise
             time.sleep(2**attempt)
 
-def bulk(expected):
+def bulk(expected, url):
     # Official ArcGIS Hub download for the ONS BSC V4 item.
-    url="https://hub.arcgis.com/api/v3/datasets/04c65a08ecff4858bffc16e9ca9356f4_0/downloads/data?format=geojson&spatialRefId=4326"
     with urllib.request.urlopen(urllib.request.Request(url,headers={"User-Agent":"30DayMaps/IndexOfIndices"}),timeout=180) as response:
         data=json.load(response)
     features=[]
@@ -40,13 +39,20 @@ def bulk(expected):
 def main():
     ranks=json.loads(Path(sys.argv[1]).read_text())
     expected={r["code"] for r in ranks}
-    try:
-        features=bulk(expected)
-        Path(sys.argv[2]).write_text(json.dumps({"type":"FeatureCollection","features":features},separators=(",",":")))
-        print("Validated bulk boundary coverage:",len(features))
-        return
-    except Exception as exc:
-        print("Bulk download unavailable; attempting service batches:",exc)
+    urls=[
+        "https://open-geography-portalx-ons.hub.arcgis.com/api/download/v1/items/04c65a08ecff4858bffc16e9ca9356f4/geojson?layers=0",
+        "https://open-geography-portalx-ons.hub.arcgis.com/api/download/v1/items/b976e08d5c894df3901963469bd4f84f/geojson?layers=0",
+        "https://hub.arcgis.com/api/v3/datasets/04c65a08ecff4858bffc16e9ca9356f4_0/downloads/data?format=geojson&spatialRefId=4326"
+    ]
+    for url in urls:
+        try:
+            features=bulk(expected,url)
+            Path(sys.argv[2]).write_text(json.dumps({"type":"FeatureCollection","features":features},separators=(",",":")))
+            print("Validated bulk boundary coverage:",len(features),url)
+            return
+        except Exception as exc:
+            print("Bulk download unavailable:",url,exc)
+    print("Attempting service batches")
     features=[]
     seen=set()
     ordered=sorted(expected)
