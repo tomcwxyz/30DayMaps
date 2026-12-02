@@ -1,7 +1,7 @@
 name: Index of Indices data check
 on:
   push:
-    branches: [feat/index-of-indices]
+    branches: [feat/index-of-indices, feat/index-of-indices-wales]
     paths:
       - 'web/index-of-indices/**'
       - 'explorations/index-of-indices/**'
@@ -48,7 +48,7 @@ jobs:
   preview:
     needs: validate
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -92,6 +92,15 @@ jobs:
           trap 'kill $!' EXIT
           for i in $(seq 1 30); do curl -fs http://127.0.0.1:8000/ >/dev/null && break; sleep 1; done
           REQUIRE_MAP=1 node /tmp/index-browser/smoke.mjs
+      - name: Build Wales from official data
+        run: bash explorations/index-of-indices/build-wales.sh web/index-of-indices
+      - name: Test complete Wales preview
+        run: |
+          cp tests/index-of-indices-wales-browser.mjs /tmp/index-browser/wales-smoke.mjs
+          python -m http.server 8000 --directory web/index-of-indices >/tmp/wales-server.log 2>&1 &
+          trap 'kill $!' EXIT
+          for i in $(seq 1 30); do curl -fs http://127.0.0.1:8000/ >/dev/null && break; sleep 1; done
+          node /tmp/index-browser/wales-smoke.mjs
       - uses: actions/upload-artifact@v4
         with:
           name: index-of-indices-preview
