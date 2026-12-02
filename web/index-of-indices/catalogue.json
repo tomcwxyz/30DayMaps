@@ -1,0 +1,228 @@
+{
+  "reviewed": "2026-12-02",
+  "indices": [
+    {
+      "id": "gpi",
+      "name": "Good Place Index",
+      "edition": "2026",
+      "publisher": "Lloyds Bank Foundation / OCSI",
+      "geography": "England and Wales; separate national indices",
+      "unit": "LSOA",
+      "purpose": "Conditions for people and communities to thrive",
+      "domains": [
+        "Opportunities",
+        "Wellbeing",
+        "Resilience",
+        "Trusted connections",
+        "Agency"
+      ],
+      "method": "Rank transformation and weighted aggregation; domain and indicator weights reflect evidence quality among other considerations.",
+      "access": "Public national workbooks and technical methodology",
+      "licence": "Non-commercial restriction reported; precise redistribution terms not independently verified",
+      "caveat": "Different national methods; modelled and administrative indicators do not have equal resolution. Not a funding eligibility test.",
+      "sources": [
+        [
+          "Publisher and data",
+          "https://www.lloydsbankfoundation.org.uk/our-impact/good-place-index/"
+        ],
+        [
+          "Technical methodology",
+          "https://www.lloydsbankfoundation.org.uk/media/0homb12i/good-place-index-technical-methodology-paper.pdf"
+        ]
+      ],
+      "audit": {
+        "method": "Documented",
+        "output": "Downloadable",
+        "reproduction": "Overall rank independently reproduced within one place",
+        "participation": "Not yet assessed",
+        "uncertainty": "Not yet assessed"
+      }
+    },
+    {
+      "id": "imd",
+      "name": "Index of Multiple Deprivation",
+      "edition": "2025",
+      "publisher": "MHCLG / OCSI / Deprivation.org",
+      "geography": "England",
+      "unit": "2021 LSOA",
+      "purpose": "Relative deprivation across neighbourhoods",
+      "domains": [
+        "Income",
+        "Employment",
+        "Education, skills and training",
+        "Health and disability",
+        "Crime",
+        "Housing and services barriers",
+        "Living environment"
+      ],
+      "method": "Seven domains, exponentially transformed and weighted; consultation-informed design.",
+      "access": "Public ranks, scores, indicators and transformed domain scores",
+      "licence": "Open Government Licence (published government information; third-party exceptions may apply)",
+      "caveat": "Relative area deprivation, not a measure of individual residents or an absolute measure of change.",
+      "sources": [
+        [
+          "Data and statistical release",
+          "https://www.gov.uk/government/statistics/english-indices-of-deprivation-2025"
+        ],
+        [
+          "Technical report",
+          "https://www.gov.uk/government/publications/english-indices-of-deprivation-2025-technical-report"
+        ]
+      ],
+      "audit": {
+        "method": "Documented",
+        "output": "Downloadable",
+        "reproduction": "Transformed scores published; independent reconstruction not yet attempted",
+        "participation": "User consultation documented; resident influence not assessed",
+        "uncertainty": "Not yet assessed"
+      }
+    },
+    {
+      "id": "cni",
+      "name": "Community Needs Index",
+      "edition": "2023",
+      "publisher": "Local Trust / OCSI",
+      "geography": "England",
+      "unit": "LSOA",
+      "purpose": "Social infrastructure, connectedness and civic capacity",
+      "domains": [
+        "Civic assets",
+        "Connectedness",
+        "Active and engaged community"
+      ],
+      "method": "Maximum-likelihood factor analysis for indicator weights within domains; changed from earlier equal weights.",
+      "access": "Published as open data in July 2026 via UK Data Service",
+      "licence": "Publisher describes release as open; specific UK Data Service terms to verify",
+      "caveat": "Presence of assets and measured participation are proxies; compare geography and edition before joining.",
+      "sources": [
+        [
+          "Open data announcement",
+          "https://ocsi.uk/2026/07/03/community-needs-index-2023-now-available-as-open-data/"
+        ],
+        [
+          "Method changes",
+          "https://ocsi.uk/2023/05/24/community-needs-index-2023/"
+        ],
+        [
+          "Local Trust methodology",
+          "https://localtrust.org.uk/evidence-insights/community-needs-index-cni-2023/"
+        ]
+      ],
+      "audit": {
+        "method": "Documented",
+        "output": "Download announced",
+        "reproduction": "Not yet attempted",
+        "participation": "Consultation and advisory group documented; resident influence not assessed",
+        "uncertainty": "Not yet assessed"
+      }
+    },
+    {
+      "id": "sfi",
+      "name": "Social Fabric Index",
+      "edition": "2023",
+      "publisher": "Onward",
+      "geography": "United Kingdom",
+      "unit": "Local authority",
+      "purpose": "Strength of community and social fabric",
+      "domains": [
+        "Relationships",
+        "Physical infrastructure",
+        "Civic institutions",
+        "Economic value",
+        "Positive norms"
+      ],
+      "method": "2023 edition revised indicators and reduced reliance on imputation; earlier data recalculated for comparison.",
+      "access": "Public report; reusable data availability not yet verified",
+      "licence": "Dataset licence not verified",
+      "caveat": "Local authority geography cannot be treated as neighbourhood-level evidence; edition changes matter.",
+      "sources": [
+        [
+          "2023 release and methodology changes",
+          "https://ukonward.com/reports/2023-social-fabric-index/"
+        ],
+        [
+          "Original five-pillar framework",
+          "https://ukonward.com/reports/interactiveindexmap/"
+        ]
+      ],
+      "audit": {
+        "method": "Documented",
+        "output": "Report public; dataset unverified",
+        "reproduction": "Not yet attempted",
+        "participation": "Not yet assessed",
+        "uncertainty": "Not yet assessed"
+      }
+    },
+    {
+      "id": "idaci",
+      "name": "Income Deprivation Affecting Children Index",
+      "edition": "2025",
+      "publisher": "MHCLG / OCSI / Deprivation.org",
+      "geography": "England",
+      "unit": "2021 LSOA",
+      "purpose": "Income deprivation affecting children",
+      "domains": [
+        "Income deprivation affecting children"
+      ],
+      "method": "Supplementary income deprivation measure in the English Indices of Deprivation; not an independent multi-domain composite.",
+      "access": "Public scores, ranks and deciles in File 7",
+      "licence": "Open Government Licence (published government information; third-party exceptions may apply)",
+      "caveat": "Related to the IMD income domain; do not count as independent confirmation of the same pattern.",
+      "sources": [
+        [
+          "Official release and data",
+          "https://www.gov.uk/government/statistics/english-indices-of-deprivation-2025"
+        ],
+        [
+          "File 7 columns",
+          "https://www.gov.uk/csv-preview/691ded56d140bbbaa59a2a7d/File_7_IoD2025_All_Ranks_Scores_Deciles_Population_Denominators.csv"
+        ]
+      ],
+      "audit": {
+        "method": "Documented",
+        "output": "Downloadable",
+        "reproduction": "Not yet attempted",
+        "participation": "Not yet assessed",
+        "uncertainty": "Not yet assessed"
+      }
+    }
+  ],
+  "links": [
+    {
+      "from": "Onward social trust estimates",
+      "to": "cni",
+      "type": "Input indicator",
+      "source": "https://ocsi.uk/2023/05/24/community-needs-index-2023/"
+    },
+    {
+      "from": "English Indices of Deprivation",
+      "to": "imd",
+      "type": "Overall composite",
+      "source": "https://www.gov.uk/government/statistics/english-indices-of-deprivation-2025"
+    },
+    {
+      "from": "English Indices of Deprivation",
+      "to": "idaci",
+      "type": "Supplementary measure",
+      "source": "https://www.gov.uk/government/statistics/english-indices-of-deprivation-2025"
+    },
+    {
+      "from": "OCSI",
+      "to": "gpi",
+      "type": "Methodology partner",
+      "source": "https://www.lloydsbankfoundation.org.uk/our-impact/good-place-index/"
+    },
+    {
+      "from": "OCSI",
+      "to": "imd",
+      "type": "Methodology partner",
+      "source": "https://www.gov.uk/government/statistics/english-indices-of-deprivation-2025/english-indices-of-deprivation-2025-frequently-asked-questions"
+    },
+    {
+      "from": "OCSI",
+      "to": "cni",
+      "type": "Methodology partner",
+      "source": "https://localtrust.org.uk/evidence-insights/community-needs-index-cni-2023/"
+    }
+  ]
+}
