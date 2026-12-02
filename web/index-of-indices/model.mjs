@@ -28,7 +28,7 @@ export function validate(rows,expected=33755,prefix='E') {
   if (!Array.isArray(rows)||rows.length!==expected) throw Error('Expected '+expected+' national LSOAs; do not rank a subset');
   const seen=new Set();
   for(const r of rows) {
-    if(!new RegExp('^'+prefix+'010\\d{5}||seen.has(r.code)) throw Error('Invalid or duplicate LSOA: '+r.code);
+    if(!new RegExp('^'+prefix+'010\\d{5}$').test(r.code)||seen.has(r.code)) throw Error('Invalid or duplicate LSOA: '+r.code);
     seen.add(r.code);
     if(!Number.isInteger(r.rank)||r.rank<1||r.rank>expected) throw Error('Invalid published rank: '+r.code);
     if(!Array.isArray(r.domains)||r.domains.length!==5) throw Error('Missing domains: '+r.code);
@@ -77,7 +77,7 @@ export function compareDomains(rows){
     return {name,correlation:spearman(ranks,imd),weakest,overlap,overlapPercent:weakest?100*overlap/weakest:null};
   });
 }
-).test(r.code)||seen.has(r.code)) throw Error('Invalid or duplicate LSOA: '+r.code);
+    if(!new RegExp('^'+prefix+'010\\d{5}$').test(r.code)||seen.has(r.code)) throw Error('Invalid or duplicate LSOA: '+r.code);
     seen.add(r.code);
     if(!Number.isInteger(r.rank)||r.rank<1||r.rank>expected) throw Error('Invalid published rank: '+r.code);
     if(!Array.isArray(r.domains)||r.domains.length!==5) throw Error('Missing domains: '+r.code);
