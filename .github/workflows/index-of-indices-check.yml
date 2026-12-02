@@ -101,6 +101,14 @@ jobs:
           trap 'kill $!' EXIT
           for i in $(seq 1 30); do curl -fs http://127.0.0.1:8000/ >/dev/null && break; sleep 1; done
           node /tmp/index-browser/wales-smoke.mjs
+      - name: Generate and test editorial chapters
+        run: |
+          python explorations/index-of-indices/render-editorial.py web/index-of-indices
+          cp tests/index-of-indices-editorial-browser.mjs /tmp/index-browser/editorial-smoke.mjs
+          python -m http.server 8000 --directory web/index-of-indices >/tmp/editorial-server.log 2>&1 &
+          trap 'kill $!' EXIT
+          for i in $(seq 1 30); do curl -fs http://127.0.0.1:8000/ >/dev/null && break; sleep 1; done
+          node /tmp/index-browser/editorial-smoke.mjs
       - uses: actions/upload-artifact@v4
         with:
           name: index-of-indices-preview

@@ -65,7 +65,8 @@ html[data-motion=on] .chapter-card{animation:enter .4s ease-out both;animation-d
 html[data-motion=on] .chapter-visual .shift{animation:drift .65s ease-out both}
 html[data-motion=on] .chapter-visual .flow{stroke-dasharray:100;animation:draw .9s ease-out both}
 html[data-motion=on] .chapter-visual .range{transform-origin:left;transform-box:fill-box;animation:grow .65s ease-out both}
-html[data-motion=on] .editorial .lineage-svg .lineage-edge{animation:line-in .55s .12s ease-out backwards}
+html[data-motion=on] .editorial .lineage-svg .lineage-edge{animation:line-in .45s .25s ease-out backwards}
+html[data-motion=on] .editorial .lineage-svg .lineage-node{animation:line-in .25s ease-out backwards}
 html[data-motion=off] *,html[data-motion=off] *::before,html[data-motion=off] *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 @media(max-width:780px){main.editorial{padding:0 1rem 2rem}.chapter-grid,.editorial .layout,.editorial .meta-layout{grid-template-columns:minmax(0,1fr)}.chapter-grid{gap:.4rem}.chapter-visual{padding:1rem}.chapter-visual svg{height:85px}.editorial .map{height:340px}.editorial-hero{padding-top:2rem}.editorial-header{gap:.65rem}.chapter-nav{gap:.3rem .9rem}}

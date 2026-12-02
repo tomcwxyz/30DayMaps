@@ -18,7 +18,7 @@ CHAPTERS = [
 VISUALS = [
     '<svg viewBox="0 0 280 120" aria-hidden="true"><g stroke="#a2b0a1" stroke-width="2"><path d="M35 28H245M35 60H245M35 92H245"/></g><g fill="#50745f"><circle class="shift" cx="183" cy="28" r="9"/><circle class="shift" cx="88" cy="60" r="9"/><circle class="shift" cx="132" cy="92" r="9"/></g></svg>',
     '<svg viewBox="0 0 280 120" aria-hidden="true"><circle cx="112" cy="60" r="49" fill="#819b83" fill-opacity=".52"/><circle class="shift" cx="168" cy="60" r="49" fill="#ba896a" fill-opacity=".48"/><circle cx="112" cy="60" r="49" stroke="#819b83" fill="none"/><circle cx="168" cy="60" r="49" stroke="#ba896a" fill="none"/></svg>',
-    '<svg viewBox="0 0 280 120" aria-hidden="true"><g fill="none" stroke="#85998b" stroke-width="2"><path class="flow" d="M35 27C90 27 85 16 140 16M35 27C90 27 85 60 140 60M35 92C90 92 85 60 140 60M35 92C90 92 85 104 140 104M140 16C195 16 195 40 245 40M140 60C195 60 195 40 245 40M140 104C195 104 195 88 245 88"/></g><g fill="#638570"><circle cx="35" cy="27" r="8"/><circle cx="35" cy="92" r="8"/><circle cx="140" cy="16" r="8"/><circle cx="140" cy="60" r="8"/><circle cx="140" cy="104" r="8"/><circle cx="245" cy="40" r="8"/><circle cx="245" cy="88" r="8"/></g></svg>',
+    '<svg viewBox="0 0 280 120" aria-hidden="true"><g fill="none" stroke="#85998b" stroke-width="2"><path class="flow" pathLength="100" d="M35 27C90 27 85 16 140 16M35 27C90 27 85 60 140 60M35 92C90 92 85 60 140 60M35 92C90 92 85 104 140 104M140 16C195 16 195 40 245 40M140 60C195 60 195 40 245 40M140 104C195 104 195 88 245 88"/></g><g fill="#638570"><circle cx="35" cy="27" r="8"/><circle cx="35" cy="92" r="8"/><circle cx="140" cy="16" r="8"/><circle cx="140" cy="60" r="8"/><circle cx="140" cy="104" r="8"/><circle cx="245" cy="40" r="8"/><circle cx="245" cy="88" r="8"/></g></svg>',
     '<svg viewBox="0 0 280 120" aria-hidden="true"><g fill="#d9ded2"><rect x="35" y="18" width="210" height="18"/><rect x="35" y="51" width="210" height="18"/><rect x="35" y="84" width="210" height="18"/></g><g class="range" fill="#a5b6a5"><rect x="35" y="18" width="164" height="18"/><rect x="35" y="51" width="180" height="18"/><rect x="35" y="84" width="132" height="18"/></g><g class="range" fill="#4c735d"><rect x="35" y="18" width="84" height="18"/><rect x="35" y="51" width="130" height="18"/><rect x="35" y="84" width="55" height="18"/></g></svg>'
 ]
 
@@ -78,20 +78,20 @@ def geo_page(template, route, nation, chapter):
     map_body=map_body.replace('<h3 id="movement-title">Largest movements</h3><div id="movements"></div>','')
     source_footer=between(template,'<footer class="panel">','</footer>')+'</footer>'
     source_footer=source_footer.replace('href="./data/',f'href="{data}').replace('<footer class="panel">','<div class="source-notes">').replace('</footer>','</div>')
-    method='<details class="depth"><summary>Data, methodology and limitations</summary>'+local+source_footer+status+'</details>'
+    method='<details class="depth"><summary>Data, methodology and limitations</summary>'+local+source_footer+'</details>'
     nav=nations(route,nation,chapter)
     if chapter=="weights":
         aside=between(layout,'<aside>','</aside>')+'</aside>'
         map_body=re.sub(r'<label>Map comparison .*?</label>','',map_body,count=1)
         content=nav+'<div id="weight-summary" class="story-stat" aria-live="polite"><strong id="weight-number">—</strong><p id="weight-denominator">Neighbourhoods leave the original weakest 10% when weights change.</p></div>'
         content+='<div class="layout">'+aside+map_body+'</div><details class="depth"><summary>Which neighbourhoods move the most?</summary><div id="movements"></div></details>'+method
-        content+=end(route,"wales/compare/" if nation=="wales" else "compare/","Spot the difference")
+        content+=status+end(route,"wales/compare/" if nation=="wales" else "compare/","Spot the difference")
         return shell(template,route,chapter,"Who says it's a good place?","What changes when we decide that agency, wellbeing or opportunity matters more? Try changing the weights.",content,nation=nation,geo=True)
     map_body=map_body.replace('<h3 id="right-title">Experimental GPI</h3>','<h3 id="right-title">Lowest 10% overlap</h3>')
     map_body=map_body.replace('<option value="alternative">Published vs reweighted GPI</option>','<option value="alternative" hidden>Comparison unavailable</option>')
     summary='<div id="overlap-summary"><div class="story-stat"><strong id="overlap-number">—</strong><p id="overlap-description">Calculating agreement between the indices…</p></div><div class="overlap-bar" aria-hidden="true"><span id="gpi-only-segment"></span><span id="both-segment"></span><span id="dep-only-segment"></span></div><div class="overlap-labels"><div><strong id="gpi-only-count">—</strong><small>GPI only</small></div><div><strong id="both-count">—</strong><small>Both indices</small></div><div><strong id="dep-only-count">—</strong><small id="overlap-dep-label">'+dep+' only</small></div></div><small>Among neighbourhoods in the lowest 10% of either index. Bar segments are proportional to the number of areas.</small></div>'
     content=nav+summary+'<h2>Where do the indices disagree?</h2>'+search+map_body
-    content+='<details class="depth"><summary>Compare individual domains</summary><p>Rank correlation measures agreement, not validity or usefulness.</p><div id="comparison"></div><div id="domain-comparison"></div></details><details class="depth"><summary>See the largest rank disagreements</summary><div id="disagreements"></div></details>'+method+end(route,"connections/","Follow the connections")
+    content+='<details class="depth"><summary>Compare individual domains</summary><p>Rank correlation measures agreement, not validity or usefulness.</p><div id="comparison"></div><div id="domain-comparison"></div></details><details class="depth"><summary>See the largest rank disagreements</summary><div id="disagreements"></div></details>'+method+status+end(route,"connections/","Follow the connections")
     return shell(template,route,chapter,"Spot the difference",f"Does the Good Place Index tell us something different from {dep} 2025? Look at where they agree — and where they don't.",content,nation=nation,geo=True)
 
 def render(root):

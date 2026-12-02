@@ -299,8 +299,7 @@ jobs:
           pid=$!
           trap 'kill "$pid"' EXIT
           for i in $(seq 1 30); do curl -fs http://127.0.0.1:8022/ >/dev/null && break; sleep 1; done
-          REQUIRE_MAP=1 PREVIEW_URL=http://127.0.0.1:8022 node tests/index-of-indices-browser.mjs
-          PREVIEW_URL=http://127.0.0.1:8022 node tests/index-of-indices-wales-browser.mjs
+          PREVIEW_URL=http://127.0.0.1:8022 node tests/index-of-indices-editorial-browser.mjs
       - name: Build and verify the map gallery homepage
         run: |
           python -m unittest discover -s tests -p 'test_map_gallery.py'
@@ -353,7 +352,9 @@ jobs:
                       assert ('href="'+route+'"').encode() in gallery, f"Missing gallery link: {route}"
                       assert b"<html" in read(route).lower(), f"Missing published map: {route}"
                   assert b'href="index-of-indices/"' in gallery
-                  assert b"Who says it's a good place?" in read("index-of-indices/")
+                  assert b'href="weights/"' in read("index-of-indices/")
+                  for route, marker in (("weights/","weight-summary"),("compare/","overlap-summary"),("connections/","lineage-graph"),("meta/","meta-results"),("wales/compare/","overlap-summary")):
+                      assert marker.encode() in read("index-of-indices/"+route), f"Missing chapter {route}"
                   import json
                   ranks=json.loads(read("index-of-indices/data/national-ranks.json"))
                   geo=json.loads(read("index-of-indices/data/boundaries.geojson"))
