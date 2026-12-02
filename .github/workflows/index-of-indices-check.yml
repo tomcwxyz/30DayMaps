@@ -1,7 +1,7 @@
 name: Index of Indices data check
 on:
   push:
-    branches: [feat/index-of-indices, feat/index-of-indices-wales]
+    branches: ['feat/index-of-indices*', 'feat/index-catalogue-*']
     paths:
       - 'web/index-of-indices/**'
       - 'explorations/index-of-indices/**'

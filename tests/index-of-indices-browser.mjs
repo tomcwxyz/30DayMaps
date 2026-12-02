@@ -30,7 +30,7 @@ try{
     await page.locator('#mode').selectOption('overlap');
     assert.equal(await page.locator('#right-title').innerText(),'Lowest 10% overlap');
   }
-  await page.waitForFunction(()=>document.querySelectorAll('#catalogue-results .index-entry').length===6);
+  await page.waitForFunction(()=>document.querySelectorAll('#catalogue-results .index-entry').length===7);
   await page.locator('#catalogue-unit').selectOption('authority');
   assert.equal(await page.locator('#catalogue-results .index-entry').count(),2);
   assert.match(await page.locator('#catalogue-results').innerText(),/Social Fabric Index/);
@@ -38,9 +38,10 @@ try{
   await page.locator('#catalogue-search').fill('Agency');
   assert.equal(await page.locator('#catalogue-results .index-entry').count(),1);
   await page.locator('#catalogue-search').fill('');
-  assert.equal(await page.locator('#catalogue-results .index-entry').count(),6);
-  await page.waitForFunction(()=>document.querySelectorAll('#meta-results .meta-result').length===6);
+  assert.equal(await page.locator('#catalogue-results .index-entry').count(),7);
+  await page.waitForFunction(()=>document.querySelectorAll('#meta-results .meta-result').length===7);
   assert.match(await page.locator('#meta-results').innerText(),/Thriving Places Index/);
+  assert.match(await page.locator('#meta-results').innerText(),/Welsh Index of Multiple Deprivation/);
   await page.locator('#meta-blank').click();
   assert.match(await page.locator('#meta-results .meta-result').first().innerText(),/0\.0% – 100\.0%/);
   await page.getByLabel('Good Place Index — Data access',{exact:true}).selectOption('2');
