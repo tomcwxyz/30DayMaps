@@ -1,0 +1,47 @@
+"""Fetch England-only ONS 2021 BSC boundaries in bounded batches."""
+import json
+import sys
+import urllib.request
+import urllib.parse
+import time
+from pathlib import Path
+
+BASE = "https://services1.arcgis.com/ESMARspQHYMw9BZ9/arcgis/rest/services/Lower_layer_Super_Output_Areas_December_2021_Boundaries_EW_BSC_V4/FeatureServer/0/query"
+
+def get(params):
+    for attempt in range(3):
+        try:
+            req=urllib.request.Request(BASE+"?"+urllib.parse.urlencode(params),headers={"User-Agent":"30DayMaps/IndexOfIndices (research)"})
+            with urllib.request.urlopen(req,timeout=60) as resp:
+                data=json.load(resp)
+            if "error" in data:
+                raise RuntimeError(str(data["error"]))
+            return data
+        except Exception:
+            if attempt==2: raise
+            time.sleep(2**attempt)
+
+def main():
+    ranks=json.loads(Path(sys.argv[1]).read_text())
+    expected={r["code"] for r in ranks}
+    features=[]
+    seen=set()
+    ordered=sorted(expected)
+    for start in range(0,len(ordered),400):
+        batch=ordered[start:start+400]
+        where="LSOA21CD IN ("+",".join("'"+x+"'" for x in batch)+")"
+        data=get({"where":where,"outFields":"LSOA21CD","returnGeometry":"true","outSR":"4326","f":"geojson"})
+        returned=data.get("features",[])
+        if data.get("exceededTransferLimit") or {f["properties"]["LSOA21CD"] for f in returned}!=set(batch) or len(returned)!=len(batch):
+            raise ValueError("Incomplete boundary batch at "+str(start))
+        for f in returned:
+            code=f["properties"]["LSOA21CD"]
+            if code in seen or not f.get("geometry") or f["geometry"]["type"] not in ("Polygon","MultiPolygon"):
+                raise ValueError("Invalid feature "+code)
+            seen.add(code)
+            f["properties"]={"LSOA21CD":code}
+            features.append(f)
+    if seen!=expected: raise ValueError("National coverage mismatch")
+    Path(sys.argv[2]).write_text(json.dumps({"type":"FeatureCollection","features":features},separators=(",",":")))
+    print("Validated boundary coverage:",len(seen))
+if __name__=="__main__": main()
