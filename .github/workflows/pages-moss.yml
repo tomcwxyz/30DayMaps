@@ -330,9 +330,14 @@ jobs:
                       with urllib.request.urlopen(root+path+"?revision="+os.environ["GITHUB_SHA"],timeout=25) as r:
                           return r.read()
                   assert b"30DayMaps" in read("")
-                  assert b"Maps to explore" in read("")
+                  gallery=read("")
+                  assert b"Maps to explore" in gallery
+                  for route in ("moss/", "day05-wildlife/", "day05-dale-head/", "day08-utopia/", "day09-urban-rural/"):
+                      assert ('href="'+route+'"').encode() in gallery, f"Missing gallery link: {route}"
+                      assert b"<html" in read(route).lower(), f"Missing published map: {route}"
                   assert b"gathers no moss" in read("moss/").lower()
                   assert b"FeatureCollection" in read("moss/moss.geojson")[:1000]
+                  print("Verified gallery and all five published interactive map links:", root)
                   break
               except Exception:
                   if attempt==11: raise
