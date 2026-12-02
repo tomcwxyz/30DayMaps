@@ -31,15 +31,15 @@ def main():
     p.add_argument("--sheet", default=0)
     p.add_argument("--header", type=int, default=0, help="zero-based header row")
     p.add_argument("--inspect", action="store_true")
-    p.add_argument("--code")
-    p.add_argument("--name")
-    p.add_argument("--rank")
+    p.add_argument("--code", default="LSOA Code")
+    p.add_argument("--name", default="LSOA Name")
+    p.add_argument("--rank", default="Good Place Index (GPI) Rank")
     for key in DOMAIN_KEYS:
-        p.add_argument("--"+key)
-    p.add_argument("--direction", choices=["weakest-first","strongest-first"])
+        p.add_argument("--"+key, default=f"GPI {dict(connections='Trusted Connections').get(key,key.title())} Domain Rank")
+    p.add_argument("--direction", choices=["weakest-first","strongest-first"], default="strongest-first")
     p.add_argument("--imd")
     p.add_argument("--imd-code", default="LSOA code (2021)")
-    p.add_argument("--imd-rank", default="Index of Multiple Deprivation (IMD) Rank")
+    p.add_argument("--imd-rank", default="Index of Multiple Deprivation (IMD) Rank (where 1 is most deprived)")
     p.add_argument("--imd-header", type=int, default=0)
     p.add_argument("--output", default="national-ranks.json")
     a = p.parse_args()
@@ -57,6 +57,9 @@ def main():
     code = codes(frame,a.code)
     rank = ranks(frame,a.rank,a.direction)
     ds = [ranks(frame,getattr(a,k),a.direction) for k in DOMAIN_KEYS]
+    scores = [pd.to_numeric(frame[getattr(a,k).replace(" Rank"," Score")], errors="raise") for k in DOMAIN_KEYS]
+    if any(s.isna().any() or not s.between(0,100.00001).all() for s in scores):
+        raise ValueError("Invalid transformed domain scores")
     imd = {}
     if a.imd:
         other = read(a.imd,0,a.imd_header)
@@ -65,7 +68,9 @@ def main():
             raise ValueError("GPI and IMD geography mismatch")
     out = []
     for i,c in enumerate(code):
-        row = {"code":c,"rank":int(rank.iloc[i]),"domains":[int(d.iloc[i]) for d in ds]}
+        row = {"code":c,"rank":int(rank.iloc[i]),"domains":[int(d.iloc[i]) for d in ds],"scores":[float(s.iloc[i]) for s in scores]}
+        if "Local Authority Name" in frame:
+            row["authority"] = str(frame["Local Authority Name"].iloc[i])
         if a.name and pd.notna(frame[a.name].iloc[i]):
             row["name"] = str(frame[a.name].iloc[i])
         if imd:
