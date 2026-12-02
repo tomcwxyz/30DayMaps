@@ -30,6 +30,15 @@ try{
     await page.locator('#mode').selectOption('overlap');
     assert.equal(await page.locator('#right-title').innerText(),'Lowest 10% overlap');
   }
+  await page.waitForFunction(()=>document.querySelectorAll('#catalogue-results .index-entry').length===5);
+  await page.locator('#catalogue-unit').selectOption('authority');
+  assert.equal(await page.locator('#catalogue-results .index-entry').count(),1);
+  assert.match(await page.locator('#catalogue-results').innerText(),/Social Fabric Index/);
+  await page.locator('#catalogue-unit').selectOption('');
+  await page.locator('#catalogue-search').fill('Agency');
+  assert.equal(await page.locator('#catalogue-results .index-entry').count(),1);
+  await page.locator('#catalogue-search').fill('');
+  assert.equal(await page.locator('#catalogue-results .index-entry').count(),5);
   await page.setViewportSize({width:390,height:844});
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+2),'Horizontal page overflow at mobile width');
   assert.deepEqual(errors,[]);
