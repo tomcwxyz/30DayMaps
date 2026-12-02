@@ -49,7 +49,7 @@ try{
   await page.locator('#meta-reset').click();
   await page.waitForFunction(()=>document.querySelectorAll('#lineage-graph [data-node]').length>=17);
   assert.equal(await page.locator('#lineage-graph [data-kind="concept"]').count(),0);
-  assert.equal(await page.locator('#lineage-graph [data-edge]').count(),16);
+  assert.equal(await page.locator('#lineage-graph [data-edge]').count(),19);
   await page.locator('#lineage-select').selectOption('tpi');
   assert.match(await page.locator('#lineage-detail').innerText(),/before IMD 2025/);
   assert.match(await page.locator('#lineage-detail').innerText(),/English Indices of Deprivation series/);

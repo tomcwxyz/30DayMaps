@@ -316,7 +316,7 @@
       "to": "imd",
       "kind": "organisation",
       "type": "Methodology partner",
-      "source": "https://www.gov.uk/government/statistics/english-indices-of-deprivation-2025/english-indices-of-deprivation-2025-frequently-asked-questions",
+      "source": "https://ocsi.uk/featured-work/english-indices-of-deprivation/",
       "note": "A shared organisation is not evidence that every indicator is reused."
     },
     {
@@ -446,6 +446,30 @@
       "type": "Thematic resemblance",
       "source": "https://www.centreforthrivingplaces.org/thriving-places-index/",
       "note": "The TPI addresses local conditions, equality and sustainability. Similar purpose does not establish common measures."
+    },
+    {
+      "from": "Deprivation.org",
+      "to": "imd",
+      "kind": "organisation",
+      "type": "Research partnership",
+      "source": "https://www.gov.uk/government/statistics/english-indices-of-deprivation-2025/english-indices-of-deprivation-2025-frequently-asked-questions",
+      "note": "The 2025 English Indices of Deprivation, including its supplementary indices, were constructed by OCSI and Deprivation.org for MHCLG."
+    },
+    {
+      "from": "Deprivation.org",
+      "to": "idaci",
+      "kind": "organisation",
+      "type": "Research partnership",
+      "source": "https://www.gov.uk/government/statistics/english-indices-of-deprivation-2025/english-indices-of-deprivation-2025-frequently-asked-questions",
+      "note": "The 2025 English Indices of Deprivation, including its supplementary indices, were constructed by OCSI and Deprivation.org for MHCLG."
+    },
+    {
+      "from": "OCSI",
+      "to": "idaci",
+      "kind": "organisation",
+      "type": "Research partnership",
+      "source": "https://www.gov.uk/government/statistics/english-indices-of-deprivation-2025/english-indices-of-deprivation-2025-frequently-asked-questions",
+      "note": "The 2025 English Indices of Deprivation, including its supplementary indices, were constructed by OCSI and Deprivation.org for MHCLG."
     }
   ]
 }
