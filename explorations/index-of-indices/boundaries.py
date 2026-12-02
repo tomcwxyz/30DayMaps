@@ -1,4 +1,5 @@
 """Fetch England-only ONS 2021 BSC boundaries in bounded batches."""
+import argparse
 import json
 import sys
 import urllib.request
@@ -21,13 +22,13 @@ def get(params):
             if attempt==2: raise
             time.sleep(2**attempt)
 
-def bulk(expected, url):
-    # Official ArcGIS Hub download for the ONS BSC V4 item.
-    with urllib.request.urlopen(urllib.request.Request(url,headers={"User-Agent":"30DayMaps/IndexOfIndices"}),timeout=180) as response:
-        data=json.load(response)
+def checked_features(expected, data):
+    if data.get("type") != "FeatureCollection":
+        raise ValueError("Expected GeoJSON FeatureCollection")
     features=[]
     for f in data.get("features",[]):
-        code=f.get("properties",{}).get("LSOA21CD")
+        props=f.get("properties",{})
+        code=props.get("LSOA21CD") or props.get("lsoa21cd") or props.get("lsoa21_code")
         if code in expected:
             if not f.get("geometry") or f["geometry"]["type"] not in ("Polygon","MultiPolygon"):
                 raise ValueError("Invalid feature "+code)
@@ -36,9 +37,35 @@ def bulk(expected, url):
         raise ValueError("Bulk boundary coverage mismatch")
     return features
 
+def bulk(expected,url):
+    with urllib.request.urlopen(urllib.request.Request(url,headers={"User-Agent":"30DayMaps/IndexOfIndices"}),timeout=180) as response:
+        return checked_features(expected,json.load(response))
+
+def local(expected,path):
+    path=Path(path)
+    if path.suffix.lower() in (".geojson",".json"):
+        return checked_features(expected,json.loads(path.read_text()))
+    import geopandas as gpd
+    frame=gpd.read_file(str(path))
+    if frame.crs is None:
+        raise ValueError("Boundary CRS missing")
+    return checked_features(expected,json.loads(frame.to_crs(4326).to_json()))
+
 def main():
-    ranks=json.loads(Path(sys.argv[1]).read_text())
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("ranks")
+    parser.add_argument("output")
+    parser.add_argument("--local",help="Local GeoJSON, shapefile, zipped shapefile or GeoPackage")
+    args=parser.parse_args()
+    ranks=json.loads(Path(args.ranks).read_text())
     expected={r["code"] for r in ranks}
+    if len(expected)!=33755 or len(ranks)!=33755:
+        raise ValueError("Expected complete English 2021 LSOA ranks")
+    if args.local:
+        features=local(expected,args.local)
+        Path(args.output).write_text(json.dumps({"type":"FeatureCollection","features":features},separators=(",",":")))
+        print("Validated local boundary coverage:",len(features))
+        return
     urls=[
         "https://open-geography-portalx-ons.hub.arcgis.com/api/download/v1/items/04c65a08ecff4858bffc16e9ca9356f4/geojson?layers=0",
         "https://open-geography-portalx-ons.hub.arcgis.com/api/download/v1/items/b976e08d5c894df3901963469bd4f84f/geojson?layers=0",
@@ -47,7 +74,7 @@ def main():
     for url in urls:
         try:
             features=bulk(expected,url)
-            Path(sys.argv[2]).write_text(json.dumps({"type":"FeatureCollection","features":features},separators=(",",":")))
+            Path(args.output).write_text(json.dumps({"type":"FeatureCollection","features":features},separators=(",",":")))
             print("Validated bulk boundary coverage:",len(features),url)
             return
         except Exception as exc:
@@ -71,6 +98,6 @@ def main():
             f["properties"]={"LSOA21CD":code}
             features.append(f)
     if seen!=expected: raise ValueError("National coverage mismatch")
-    Path(sys.argv[2]).write_text(json.dumps({"type":"FeatureCollection","features":features},separators=(",",":")))
+    Path(args.output).write_text(json.dumps({"type":"FeatureCollection","features":features},separators=(",",":")))
     print("Validated boundary coverage:",len(seen))
 if __name__=="__main__": main()
