@@ -22,7 +22,7 @@ assert a['imd']['n']==1917
 PY
 bash explorations/index-of-indices/fetch-boundaries.sh "$dest/data/national-ranks.json" "$dest/data/boundaries.geojson"
 cp "$work/sources.json" "$dest/data/"
-cp "$target"/{app.mjs,model.mjs,catalogue.json,catalogue.mjs,meta-model.mjs,meta.mjs} "$dest/"
+cp "$target"/{app.mjs,model.mjs,catalogue.json,catalogue.mjs,meta-model.mjs,meta.mjs,lineage-model.mjs,lineage.mjs,lineage.css} "$dest/"
 cp -r "$target/vendor" "$dest/"
 python - "$target/index.html" "$dest/index.html" <<'PY'
 from pathlib import Path

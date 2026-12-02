@@ -1,3 +1,4 @@
+import {mountLineage} from './lineage.mjs';
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n;};
 function link(label,url){const a=el('a',label);a.href=url;a.rel='noopener noreferrer';return a;}
 function table(target,headers,rows){const t=el('table'),head=el('tr');headers.forEach(h=>{const th=el('th',h);th.scope='col';head.append(th)});const thead=el('thead');thead.append(head);t.append(thead);const body=el('tbody');for(const row of rows){const tr=el('tr');for(const cell of row){const td=el('td');td.append(cell instanceof Node?cell:document.createTextNode(cell??'Not assessed'));tr.append(td)}body.append(tr)}t.append(body);target.replaceChildren(t);}
@@ -6,6 +7,7 @@ export async function loadCatalogue(){
  try{
   const res=await fetch('./catalogue.json');if(!res.ok)throw Error('Catalogue could not be downloaded');
   const data=await res.json(),indices=data.indices;
+  mountLineage(data,document.getElementById('lineage'));
   const query=document.getElementById('catalogue-search'),unit=document.getElementById('catalogue-unit');
   function render(){
    const q=query.value.trim().toLowerCase();
@@ -19,7 +21,7 @@ export async function loadCatalogue(){
     const sources=el('p',null,'source-links');for(const [label,url] of i.sources)sources.append(link(label,url));article.append(sources);root.append(article);
    }
    table(document.getElementById('catalogue-audit'),['Index','Method','Data access','Reproduction','Participation','Uncertainty'],filtered.map(i=>[i.name,...['method','output','reproduction','participation','uncertainty'].map(k=>i.audit[k])]));
-   table(document.getElementById('catalogue-lineage'),['Source or contributor','Relationship','Index','Evidence'],data.links.filter(l=>filtered.some(i=>i.id===l.to)).map(l=>[l.from,l.type,indices.find(i=>i.id===l.to).name,link('Source',l.source)]));
+   table(document.getElementById('catalogue-lineage'),['Source or contributor','Relationship','Index','Evidence note','Source'],data.links.filter(l=>filtered.some(i=>i.id===l.to)).map(l=>[l.from,l.type,indices.find(i=>i.id===l.to).name,l.note,link('Source',l.source)]));
   }
   query.addEventListener('input',render);unit.addEventListener('change',render);render();
  }catch(e){status.textContent=e.message;}
