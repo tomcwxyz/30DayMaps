@@ -14,8 +14,8 @@ export async function loadMeta(){
    const total=Object.values(state.weights).reduce((a,b)=>a+b,0);
    for(const c of criteria){const {input,out}=weightControls.get(c.id);input.value=state.weights[c.id];out.textContent=total?(100*state.weights[c.id]/total).toFixed(1)+'%':'0%';}
    results.hidden=!total;
-   if(!total){status.textContent='Choose at least one non-zero weight.';return}
-   status.textContent='Weights normalised to 100%. '+indices.length+' indices. Ratings and weights are your choices; unknowns are not failures.';
+   if(!total){status.textContent='Give at least one thing some weight.';return}
+   status.textContent=indices.length+' indices. The weights always add up to 100%. Unknown is not the same as bad.';
    // Keep catalogue order; never rank incomplete evidence as though it were complete.
    for(const i of indices){
     const r=evaluate(state.weights,state.ratings[i.id]);
@@ -30,7 +30,7 @@ export async function loadMeta(){
     const {bar,confirmed,uncertain,description}=resultRows.get(i.id);
     bar.setAttribute('aria-label','Possible score '+percent(r.lower)+' to '+percent(r.upper));
     confirmed.style.width=r.lower+'%';uncertain.style.width=(r.upper-r.lower)+'%';
-    description.textContent='Possible overall score: '+percent(r.lower)+' – '+percent(r.upper)+' · Evidence coverage: '+percent(r.coverage)+' · Score on rated criteria only: '+percent(r.knownScore);
+    description.textContent='Could score '+percent(r.lower)+' – '+percent(r.upper)+' · We know '+percent(r.coverage)+' of what we need · Score on what we know: '+percent(r.knownScore);
    }
   }
   function renderMatrix(){

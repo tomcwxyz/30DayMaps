@@ -23,6 +23,14 @@ main.editorial{max-width:1180px;padding:0 2rem 3rem}
 .chapter-visual svg{display:block;width:100%;height:120px}
 .chapter-card:hover .chapter-visual{background:#e5e9df}
 .chapter-link{font-size:.9rem;color:var(--accent);font-weight:600}
+.chapter-card:hover .chapter-link,.chapter-card:focus-visible .chapter-link{text-decoration:underline}
+.chapter-card:focus-visible .chapter-visual{background:#e5e9df}
+.editorial a:focus-visible,.editorial button:focus-visible,.editorial summary:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:2px}
+.home-stat{margin-bottom:1rem}
+.home-stat p a{white-space:nowrap}
+.home-about{border-top:1px solid var(--rule);margin-top:2rem;padding-top:1rem;max-width:70ch}
+.home-about h2{font-size:1.5rem;margin:.2rem 0 .6rem}
+.home-about p{color:var(--muted)}
 .nation-links{display:flex;gap:1rem;align-items:center;flex-wrap:wrap;margin:0 0 1.2rem;font-size:.9rem}
 .nation-links a{padding:.2rem 0}
 .nation-links [aria-current=page]{font-weight:600;border-bottom:2px solid var(--accent)}
@@ -72,3 +80,69 @@ html[data-motion=off] *,html[data-motion=off] *::before,html[data-motion=off] *:
 @media(max-width:780px){main.editorial{padding:0 1rem 2rem}.chapter-grid,.editorial .layout,.editorial .meta-layout{grid-template-columns:minmax(0,1fr)}.chapter-grid{gap:.4rem}.chapter-visual{padding:1rem}.chapter-visual svg{height:85px}.editorial .map{height:340px}.editorial-hero{padding-top:2rem}.editorial-header{gap:.65rem}.chapter-nav{gap:.3rem .9rem}}
 
 @keyframes line-in{from{opacity:0}}
+
+/* ---- Style refresh ---------------------------------------------------- */
+:root{--serif:"Iowan Old Style","Charter","Source Serif 4",Georgia,serif;--plum:#4f2459;--teal:#1f6660;--card:#efeee5}
+.editorial h1,.editorial h2,.editorial-brand,.story-stat strong{font-family:var(--serif)}
+.editorial h1,.editorial h2,.editorial h3{text-wrap:balance}
+.editorial p{text-wrap:pretty}
+.editorial-hero h1{font-weight:400}
+.editorial-hero p{color:var(--ink);opacity:.82}
+.eyebrow{color:var(--accent)}
+.chapter-nav a{position:relative;transition:color .2s}
+.chapter-nav a:hover{color:var(--ink)}
+
+/* Chapter cards: big numerals, a lift on hover, an arrow that nudges. */
+.chapter-grid{gap:2.2rem 2rem}
+.chapter-card{position:relative;border-top:2px solid var(--ink)}
+.chapter-card .eyebrow{font-family:var(--serif);font-size:1rem;letter-spacing:0;text-transform:none;font-weight:400;color:var(--muted)}
+.chapter-visual{background:var(--card);transition:background .25s,transform .35s cubic-bezier(.2,.7,.2,1),box-shadow .35s}
+.chapter-card:hover .chapter-visual,.chapter-card:focus-visible .chapter-visual{transform:translateY(-4px);box-shadow:0 10px 24px -18px rgba(39,54,47,.55)}
+.chapter-link{display:inline-block;transition:transform .25s}
+.chapter-card:hover .chapter-link,.chapter-card:focus-visible .chapter-link{transform:translateX(5px);text-decoration:none}
+
+/* Headline numbers */
+.home-stat strong{color:var(--plum)}
+.home-stat p{font-size:clamp(1.05rem,1.8vw,1.25rem);max-width:46ch}
+.story-stat strong{font-variant-numeric:tabular-nums}
+
+/* Sliders in the accent colour, with a bigger target on touch screens. */
+.editorial input[type=range]{accent-color:var(--accent);height:1.6rem}
+.editorial #weights label{font-size:.92rem;display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 .5rem}
+.editorial #weights label input{grid-column:1/-1}
+.editorial #weights output{font-weight:600;color:var(--accent)}
+.editorial aside button{margin:.2rem .2rem .2rem 0}
+
+/* Opening a "more detail" section slides it open where the browser can. */
+@supports (interpolate-size:allow-keywords){
+  .editorial details.depth{interpolate-size:allow-keywords}
+  .editorial details.depth::details-content{height:0;overflow:clip;transition:height .35s ease,content-visibility .35s allow-discrete}
+  .editorial details.depth[open]::details-content{height:auto}
+}
+.editorial details.depth summary{list-style:none;display:flex;align-items:center;gap:.55rem}
+.editorial details.depth summary::-webkit-details-marker{display:none}
+.editorial details.depth summary::before{content:"+";display:inline-grid;place-items:center;width:1.3rem;height:1.3rem;border:1px solid currentColor;border-radius:50%;font-weight:400;line-height:1;transition:transform .25s}
+.editorial details.depth[open] summary::before{transform:rotate(45deg)}
+
+/* Family tree: selected lines march, related boxes glow. */
+@keyframes march{to{stroke-dashoffset:-48}}
+html[data-motion=on] .lineage-edge.is-active[data-kind=family],
+html[data-motion=on] .lineage-edge.is-active[data-kind=method],
+html[data-motion=on] .lineage-edge.is-active[data-kind=concept]{animation:march 1.6s linear infinite}
+.lineage-node rect{transition:stroke-width .2s,fill .2s}
+.lineage-node.is-selected rect{fill:#fff}
+.lineage-node.lineage-index:not(.is-muted):not(.is-selected) rect{transition:fill .3s}
+#lineage-graph:has(.is-selected) .lineage-node.lineage-index:not(.is-muted):not(.is-selected) rect{fill:#c9dccf}
+
+/* Scroll reveal: only hides things once the script has confirmed it can show them again. */
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+html[data-motion=on].reveal-ready :is(.story-stat,.nation-links,.home-about,details.depth,#lineage-graph,.overlap-bar):not(.is-visible){opacity:0}
+html[data-motion=on].reveal-ready :is(.story-stat,.nation-links,.home-about,details.depth,#lineage-graph,.overlap-bar).is-visible{animation:rise .5s cubic-bezier(.2,.7,.2,1) both}
+html[data-motion=on] .chapter-card:hover .chapter-visual .shift{animation:wobble 1.4s ease-in-out infinite alternate}
+@keyframes wobble{from{transform:translateX(-10px)}to{transform:translateX(10px)}}
+html[data-motion=on] .chapter-card:hover .chapter-visual .flow{stroke-dasharray:100;animation:draw 1.2s ease-out both}
+html[data-motion=on] .chapter-card:hover .chapter-visual .range{transform-origin:left;transform-box:fill-box;animation:grow .8s ease-out both}
+
+.editorial-footer{margin-top:2.5rem}
+.editorial-footer a{color:var(--accent)}
+@media print{html.reveal-ready *{opacity:1!important;animation:none!important}}
