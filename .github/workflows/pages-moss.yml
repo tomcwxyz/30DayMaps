@@ -280,6 +280,7 @@ jobs:
         run: |
           set -euo pipefail
           bash explorations/index-of-indices/build-preview.sh _site/index-of-indices
+          npx playwright install --with-deps chromium
           cp tests/index-of-indices-browser.mjs scripts/.index-of-indices-browser.mjs
           python -m http.server 8022 --directory _site/index-of-indices >/tmp/index-pages-server.log 2>&1 &
           pid=$!
