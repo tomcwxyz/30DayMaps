@@ -47,3 +47,32 @@ export function compare(rows) {
   for(const r of matched){const a=r.rank-x,b=r.imd-y;xy+=a*b;xx+=a*a;yy+=b*b; if(r.rank<=cutoff)g++;if(r.imd<=cutoff)m++;if(r.rank<=cutoff&&r.imd<=cutoff)overlap++;}
   return {n,correlation:xy/Math.sqrt(xx*yy),overlap,g,m};
 }
+
+/** Re-rank with average ties for Spearman correlation. */
+export function midranks(values) {
+  const order=values.map((v,i)=>({v,i})).sort((a,b)=>a.v-b.v);
+  const result=Array(values.length);
+  for(let i=0;i<order.length;){
+    let j=i+1;while(j<order.length&&order[j].v===order[i].v)j++;
+    for(let k=i;k<j;k++)result[order[k].i]=(i+1+j)/2;
+    i=j;
+  }
+  return result;
+}
+export function spearman(a,b){
+  if(a.length!==b.length||a.length<2||a.some(v=>!Number.isFinite(v))||b.some(v=>!Number.isFinite(v)))return null;
+  const x=midranks(a),y=midranks(b),mean=(x.length+1)/2;
+  let xy=0,xx=0,yy=0;
+  for(let i=0;i<x.length;i++){const dx=x[i]-mean,dy=y[i]-mean;xy+=dx*dy;xx+=dx*dx;yy+=dy*dy;}
+  return xx&&yy?xy/Math.sqrt(xx*yy):null;
+}
+export function compareDomains(rows){
+  if(!rows.length||rows.some(r=>r.imd==null))return null;
+  const imd=rows.map(r=>r.imd),cutoff=Math.ceil(rows.length/10);
+  return domains.map((name,i)=>{
+    const ranks=rows.map(r=>r.domains[i]);
+    const weakest=ranks.filter(r=>r<=cutoff).length;
+    const overlap=rows.filter(r=>r.domains[i]<=cutoff&&r.imd<=cutoff).length;
+    return {name,correlation:spearman(ranks,imd),weakest,overlap,overlapPercent:weakest?100*overlap/weakest:null};
+  });
+}
