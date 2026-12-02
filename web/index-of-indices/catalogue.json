@@ -185,6 +185,45 @@
         "participation": "Not yet assessed",
         "uncertainty": "Not yet assessed"
       }
+    },
+    {
+      "id": "tpi",
+      "name": "Thriving Places Index",
+      "edition": "2024",
+      "publisher": "Centre for Thriving Places",
+      "geography": "England (2024 edition; earlier Wales editions separate)",
+      "unit": "Local authority",
+      "purpose": "Conditions for equitable and sustainable wellbeing",
+      "domains": [
+        "Local Conditions",
+        "Equality",
+        "Sustainability"
+      ],
+      "method": "Indicator z-scores, reversed where necessary, averaged through the framework. Data gaps prevent some framework dimensions from being scored.",
+      "access": "Public dashboard, indicator list and methodology; complete dataset available through paid data packages or by contacting publisher.",
+      "licence": "Complete dataset reuse licence not verified; do not assume open redistribution.",
+      "caveat": "Upper-tier and district authority data; some district scores unavailable. Changes to equality and sustainability in 2024 prevent direct historical comparisons.",
+      "sources": [
+        [
+          "Public dashboard and indicators",
+          "https://www.centreforthrivingplaces.org/thriving-places-index/"
+        ],
+        [
+          "Methodology and framework",
+          "https://www.centreforthrivingplaces.org/thriving-places-index/about-the-thriving-places-index/"
+        ],
+        [
+          "Data access packages",
+          "https://www.centreforthrivingplaces.org/thriving-places-index/thriving-places-data-support-packages/"
+        ]
+      ],
+      "audit": {
+        "method": "Documented",
+        "output": "Public dashboard; complete dataset offered through packages",
+        "reproduction": "Not yet attempted",
+        "participation": "Not yet assessed",
+        "uncertainty": "Missing-data and indicator-change limitations described; statistical uncertainty not assessed"
+      }
     }
   ],
   "links": [
