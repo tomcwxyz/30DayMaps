@@ -11,7 +11,7 @@ export async function loadCatalogue(){
   const query=document.getElementById('catalogue-search'),unit=document.getElementById('catalogue-unit');
   function render(){
    const q=query.value.trim().toLowerCase();
-   const filtered=indices.filter(i=>(!unit.value||(unit.value==='small'?i.unit.includes('LSOA'):i.unit==='Local authority'))&&JSON.stringify(i).toLowerCase().includes(q));
+   const filtered=indices.filter(i=>(!unit.value||(unit.value==='small'?i.unit.includes('LSOA'):unit.value==='ward'?i.unit==='Ward':unit.value==='uk-small'?/Data Zone|SOA\b/.test(i.unit)&&i.unit.includes(' / '):i.unit==='Local authority'))&&JSON.stringify(i).toLowerCase().includes(q));
    status.textContent=filtered.length+' of '+indices.length+' reviewed editions · reviewed '+data.reviewed;
    root.replaceChildren();
    for(const i of filtered){

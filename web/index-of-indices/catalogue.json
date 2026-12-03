@@ -276,6 +276,168 @@
         "participation": "Public consultation documented; resident influence not assessed",
         "uncertainty": "Comparability and indicator limitations documented; quantified uncertainty not assessed"
       }
+    },
+    {
+      "id": "lbn",
+      "name": "Left Behind Neighbourhoods",
+      "edition": "2019 onwards",
+      "publisher": "Local Trust / OCSI",
+      "geography": "England",
+      "unit": "Ward",
+      "purpose": "Places with both high deprivation and few places to meet, poor connections and low community activity",
+      "domains": [
+        "Most deprived 10% on the IMD",
+        "Highest-need 10% on the Community Needs Index"
+      ],
+      "method": "Not a new score. A ward is 'left behind' if it falls in the worst 10% of both the IMD and the Community Needs Index.",
+      "access": "Lists and maps published by Local Trust; ward-level CNI through OCSI's Local Insight",
+      "licence": "2019 report published under CC BY-NC-SA 4.0; data terms not checked",
+      "caveat": "Built entirely from two other indices, so it is not independent evidence. Editions have used IMD 2015 and IMD 2019, not IMD 2025. Ward level, so not directly comparable with LSOA indices.",
+      "sources": [
+        [
+          "Local Trust: left behind neighbourhoods",
+          "https://localtrust.org.uk/evidence-insights/left-behind-neighbourhoods/"
+        ],
+        [
+          "OCSI: Left behind? Understanding communities on the edge",
+          "https://ocsi.uk/2019/09/05/left-behind-understanding-communities-on-the-edge"
+        ],
+        [
+          "2019 report (PDF)",
+          "https://localtrust.org.uk/wp-content/uploads/2019/08/local_trust_ocsi_left_behind_research_august_2019.pdf"
+        ]
+      ],
+      "audit": {
+        "method": "Documented",
+        "output": "Lists and maps published",
+        "reproduction": "Not yet attempted",
+        "participation": "Draft published for comment in 2019; resident influence not assessed",
+        "uncertainty": "Not yet assessed"
+      }
+    },
+    {
+      "id": "ppfi",
+      "name": "Priority Places for Food Index",
+      "edition": "Version 2.1 (2024)",
+      "publisher": "Consumer Data Research Centre (University of Leeds) with Which?",
+      "geography": "United Kingdom; four nations",
+      "unit": "LSOA / Data Zone / SOA",
+      "purpose": "Neighbourhoods most at risk of food insecurity, and why",
+      "domains": [
+        "Proximity to supermarkets",
+        "Accessibility of supermarkets",
+        "Online delivery",
+        "Other food shops and markets",
+        "Socio-economic barriers",
+        "Fuel poverty",
+        "Family food support"
+      ],
+      "method": "Seven domains, combined using the published version 2.1 domain weights. Uses different country-specific sources for income deprivation.",
+      "access": "Open data and interactive map",
+      "licence": "Open data with required citation; exact licence not checked",
+      "caveat": "Measures risk, not food insecurity itself. Versions 1 and 2 use different data and should not be compared over time.",
+      "sources": [
+        [
+          "CDRC: about the index",
+          "https://www.cdrc.ac.uk/priority-places-for-food-index/"
+        ],
+        [
+          "Version 2.1 user guide",
+          "https://leeds-hasp.github.io/data-docs/Priority%20Places%20for%20Food%20Index%20V2.1/2_PPFI_user_guide.html"
+        ],
+        [
+          "Methodology paper (GISRUK 2023)",
+          "https://eprints.whiterose.ac.uk/id/eprint/212392/1/GISRUK_2023_paper_1860.pdf"
+        ]
+      ],
+      "audit": {
+        "method": "Documented",
+        "output": "Downloadable",
+        "reproduction": "Not yet attempted",
+        "participation": "Co-designed with Which?; resident influence not assessed",
+        "uncertainty": "Not yet assessed"
+      }
+    },
+    {
+      "id": "ahah",
+      "name": "Access to Healthy Assets and Hazards",
+      "edition": "5.1 (May 2026)",
+      "publisher": "Geographic Data Service / University of Liverpool; earlier CDRC editions",
+      "geography": "Great Britain",
+      "unit": "LSOA / Data Zone",
+      "purpose": "How healthy a neighbourhood's surroundings are",
+      "domains": [
+        "Retail (fast food, pubs, off-licences, tobacconists, gambling)",
+        "Health services",
+        "Green and blue space",
+        "Air quality"
+      ],
+      "method": "Travel times and environmental measures are ranked and combined using an adapted version of the IMD method. Higher scores mean less healthy surroundings.",
+      "access": "Free download of the index and every input",
+      "licence": "UK Open Government Licence for the published dataset; underlying inputs may have separate terms",
+      "caveat": "Measures built-environment accessibility rather than social conditions. Routes assume private vehicle access and free-flow traffic; indicators have different reference dates.",
+      "sources": [
+        [
+          "Dataset and documentation",
+          "https://data.geods.ac.uk/dataset/access-to-healthy-assets-hazards-ahah"
+        ],
+        [
+          "CDRC data page",
+          "https://data.cdrc.ac.uk/node/2247"
+        ],
+        [
+          "OCSI: method and limitations",
+          "https://ocsi.uk/2019/07/31/access-to-healthy-assets-and-hazards/"
+        ],
+        [
+          "Version 5 calculation code",
+          "https://github.com/GeographicDataService/ahah"
+        ]
+      ],
+      "audit": {
+        "method": "Documented",
+        "output": "Downloadable with all inputs",
+        "reproduction": "Not yet attempted",
+        "participation": "Not yet assessed",
+        "uncertainty": "Publisher documents routing assumptions, missingness and timing differences"
+      }
+    },
+    {
+      "id": "ukimd",
+      "name": "Composite UK Index of Multiple Deprivation",
+      "edition": "2020 (dataset v3)",
+      "publisher": "mySociety",
+      "geography": "United Kingdom; England-, Wales-, Scotland- or NI-anchored versions",
+      "unit": "LSOA / Data Zone / SOA",
+      "purpose": "One deprivation ranking across all four UK nations",
+      "domains": [
+        "Built from the four national deprivation indices"
+      ],
+      "method": "Re-estimates other nations' scores against one 'anchor' nation's model, following Abel, Barclay and Payne. The anchor nation keeps its original order.",
+      "access": "Open data and code on GitHub",
+      "licence": "Not yet checked",
+      "caveat": "Uses earlier national editions, not IMD 2025 or WIMD 2025. mySociety advises that the national indices rest on firmer ground than the composite.",
+      "sources": [
+        [
+          "Methodology and analysis",
+          "https://pages.mysociety.org/composite_uk_imd/analysis/methodology_and_analysis.html"
+        ],
+        [
+          "Data and code",
+          "https://www.github.com/mysociety/composite_uk_imd"
+        ],
+        [
+          "Why mySociety built it",
+          "https://www.mysociety.org/2021/04/22/unified-uk-measures-of-rurality-and-deprivation/"
+        ]
+      ],
+      "audit": {
+        "method": "Documented",
+        "output": "Downloadable",
+        "reproduction": "Code published; not yet attempted here",
+        "participation": "Not yet assessed",
+        "uncertainty": "Correction to NI rankings published in 2022"
+      }
     }
   ],
   "links": [
@@ -470,6 +632,190 @@
       "type": "Research partnership",
       "source": "https://www.gov.uk/government/statistics/english-indices-of-deprivation-2025/english-indices-of-deprivation-2025-frequently-asked-questions",
       "note": "The 2025 English Indices of Deprivation, including its supplementary indices, were constructed by OCSI and Deprivation.org for MHCLG."
+    },
+    {
+      "from": "OCSI",
+      "to": "lbn",
+      "kind": "organisation",
+      "type": "Research partner",
+      "source": "https://ocsi.uk/2019/09/05/left-behind-understanding-communities-on-the-edge",
+      "note": "Commissioned by Local Trust to define left behind neighbourhoods, building the first Community Needs Index along the way."
+    },
+    {
+      "from": "Local Trust",
+      "to": "lbn",
+      "kind": "organisation",
+      "type": "Commissioner and publisher",
+      "source": "https://localtrust.org.uk/evidence-insights/left-behind-neighbourhoods/",
+      "note": "Publishes the definition and uses it in its policy work."
+    },
+    {
+      "from": "Consumer Data Research Centre",
+      "to": "ppfi",
+      "kind": "organisation",
+      "type": "Developer",
+      "source": "https://www.cdrc.ac.uk/priority-places-for-food-index/",
+      "note": "Built at the University of Leeds."
+    },
+    {
+      "from": "Which?",
+      "to": "ppfi",
+      "kind": "organisation",
+      "type": "Co-designer",
+      "source": "https://www.cdrc.ac.uk/priority-places-for-food-index-faqs/",
+      "note": "Developed with CDRC and used in Which?'s affordable food campaign."
+    },
+    {
+      "from": "Consumer Data Research Centre",
+      "to": "ahah",
+      "kind": "organisation",
+      "type": "Developer and publisher",
+      "source": "https://data.cdrc.ac.uk/node/2247",
+      "note": "Published through CDRC. The same centre built the Priority Places for Food Index."
+    },
+    {
+      "from": "University of Liverpool",
+      "to": "ahah",
+      "kind": "organisation",
+      "type": "Developer",
+      "source": "https://liverpool.ac.uk/geographic-data-science/research/geographiesofresilienceexclusionandopportunity/healthy-assets-hazards",
+      "note": "Built by the Geographic Data Science Lab."
+    },
+    {
+      "from": "mySociety",
+      "to": "ukimd",
+      "kind": "organisation",
+      "type": "Developer and publisher",
+      "source": "https://www.mysociety.org/2021/04/22/unified-uk-measures-of-rurality-and-deprivation/",
+      "note": "Built to compare deprivation across a UK-wide service."
+    },
+    {
+      "from": "English Indices of Deprivation series",
+      "to": "lbn",
+      "kind": "input",
+      "type": "Half of the definition",
+      "source": "https://ocsi.uk/2019/09/05/left-behind-understanding-communities-on-the-edge",
+      "note": "A ward must be in the most deprived 10% on the IMD. Editions used IMD 2015 and later IMD 2019, not IMD 2025."
+    },
+    {
+      "from": "Community Needs Index series",
+      "to": "cni",
+      "kind": "family",
+      "type": "Later edition",
+      "source": "https://ocsi.uk/2023/05/24/community-needs-index-2023/",
+      "note": "The 2023 CNI updates the 2019 original, with different weights and new indicators."
+    },
+    {
+      "from": "Community Needs Index series",
+      "to": "lbn",
+      "kind": "input",
+      "type": "Half of the definition",
+      "source": "https://localtrust.org.uk/evidence-insights/left-behind-neighbourhoods/",
+      "note": "A ward must also be in the highest-need 10% on the CNI. The CNI was first built for this work, so the two share an origin."
+    },
+    {
+      "from": "English Indices of Deprivation series",
+      "to": "ppfi",
+      "kind": "input",
+      "type": "Named input indicator",
+      "source": "https://leeds-hasp.github.io/data-docs/Priority%20Places%20for%20Food%20Index%20V2.1/2_PPFI_user_guide.html",
+      "note": "For England, the socio-economic barriers domain uses the IMD 2019 income deprivation domain. Other nations use their own sources."
+    },
+    {
+      "from": "CDRC e-Food Desert Index",
+      "to": "ppfi",
+      "kind": "input",
+      "type": "Builds on",
+      "source": "https://www.cdrc.ac.uk/priority-places-for-food-index/",
+      "note": "The PPFI extends the e-Food Desert Index with fuel poverty and family food support."
+    },
+    {
+      "from": "English Indices of Deprivation series",
+      "to": "ukimd",
+      "kind": "input",
+      "type": "Combined national index",
+      "source": "https://pages.mysociety.org/composite_uk_imd/analysis/methodology_and_analysis.html",
+      "note": "The English IMD is one of four national indices combined. The 2020 composite uses an earlier edition, not IMD 2025."
+    },
+    {
+      "from": "Welsh Index of Multiple Deprivation series",
+      "to": "ukimd",
+      "kind": "input",
+      "type": "Combined national index",
+      "source": "https://pages.mysociety.org/composite_uk_imd/analysis/methodology_and_analysis.html",
+      "note": "The Welsh index is one of four national indices combined. The 2020 composite uses an earlier edition, not WIMD 2025."
+    },
+    {
+      "from": "Welsh Index of Multiple Deprivation series",
+      "to": "wimd",
+      "kind": "family",
+      "type": "Latest edition",
+      "source": "https://www.gov.wales/welsh-index-multiple-deprivation-2025",
+      "note": "WIMD 2025 is the current edition of the Welsh series."
+    },
+    {
+      "from": "Exponential rank transformation (IMD method)",
+      "to": "imd",
+      "kind": "method",
+      "type": "Origin of the method",
+      "source": "https://www.gov.uk/government/statistics/english-indices-of-deprivation-2025",
+      "note": "The IMD ranks each domain and applies an exponential transformation before combining them, so that strengths in one domain only partly offset weaknesses in another."
+    },
+    {
+      "from": "Exponential rank transformation (IMD method)",
+      "to": "gpi",
+      "kind": "method",
+      "type": "Same transformation",
+      "source": "https://www.lloydsbankfoundation.org.uk/media/0homb12i/good-place-index-technical-methodology-paper.pdf",
+      "note": "The GPI methodology uses the IMD exponential rank transformation. Our reconstruction used the published transformed domain scores. A shared method is not shared data."
+    },
+    {
+      "from": "Exponential rank transformation (IMD method)",
+      "to": "ahah",
+      "kind": "method",
+      "type": "Adapted method",
+      "source": "https://ocsi.uk/2019/07/31/access-to-healthy-assets-and-hazards/",
+      "note": "Earlier AHAH methodology adapted the IMD method; see the original methodological description and version 5 calculation code in the catalogue. This is not shared input data."
+    },
+    {
+      "from": "Welsh Index of Multiple Deprivation series",
+      "to": "ppfi",
+      "kind": "input",
+      "type": "Earlier national deprivation data",
+      "note": "Uses the WIMD 2019 income domain, not WIMD 2025.",
+      "source": "https://leeds-hasp.github.io/data-docs/Priority%20Places%20for%20Food%20Index%20V2.1/2_PPFI_user_guide.html"
+    },
+    {
+      "from": "Scottish Index of Multiple Deprivation series",
+      "to": "ppfi",
+      "kind": "input",
+      "type": "Earlier national deprivation data",
+      "note": "Uses the SIMD 2020 income domain.",
+      "source": "https://leeds-hasp.github.io/data-docs/Priority%20Places%20for%20Food%20Index%20V2.1/2_PPFI_user_guide.html"
+    },
+    {
+      "from": "Northern Ireland Multiple Deprivation Measure series",
+      "to": "ppfi",
+      "kind": "input",
+      "type": "Earlier national deprivation data",
+      "note": "Uses the NIMDM 2017 income domain.",
+      "source": "https://leeds-hasp.github.io/data-docs/Priority%20Places%20for%20Food%20Index%20V2.1/2_PPFI_user_guide.html"
+    },
+    {
+      "from": "Scottish Index of Multiple Deprivation series",
+      "to": "ukimd",
+      "kind": "input",
+      "type": "Earlier national deprivation data",
+      "note": "One of the four national inputs to the 2020 composite.",
+      "source": "https://pages.mysociety.org/composite_uk_imd/analysis/methodology_and_analysis.html"
+    },
+    {
+      "from": "Northern Ireland Multiple Deprivation Measure series",
+      "to": "ukimd",
+      "kind": "input",
+      "type": "Earlier national deprivation data",
+      "note": "One of the four national inputs to the 2020 composite.",
+      "source": "https://pages.mysociety.org/composite_uk_imd/analysis/methodology_and_analysis.html"
     }
   ]
 }

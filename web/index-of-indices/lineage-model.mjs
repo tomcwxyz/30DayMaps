@@ -2,10 +2,13 @@ export const relationshipKinds = {
   organisation: {label:'Organisation', colour:'#697985', dash:''},
   input: {label:'Named input or source family', colour:'#267769', dash:''},
   family: {label:'Index family', colour:'#9b642d', dash:'8 4'},
-  concept: {label:'Thematic resemblance only', colour:'#876f98', dash:'2 5'}
+  method: {label:'Shared or adapted method', colour:'#3f6f9a', dash:'12 4 2 4'},
+  concept: {label:'Similar theme only', colour:'#876f98', dash:'2 5'}
 };
 
-export function buildLineage(catalogue, kinds = ['organisation','input','family']) {
+export const defaultKinds = ['organisation','input','family','method'];
+
+export function buildLineage(catalogue, kinds = defaultKinds) {
   const indices = catalogue.indices.map(i=>({id:i.id,label:i.name,edition:i.edition,kind:'index',column:1,index:i}));
   const ids = new Set(indices.map(i=>i.id));
   if(ids.size!==indices.length) throw Error('Duplicate index identifier');

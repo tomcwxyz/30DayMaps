@@ -5,11 +5,12 @@ import {buildLineage,connected,sharedSources,relationshipKinds} from '../web/ind
 const data=JSON.parse(readFileSync(new URL('../web/index-of-indices/catalogue.json',import.meta.url),'utf8'));
 test('documented links shown by default; thematic connections explicitly opt-in',()=>{
  const g=buildLineage(data);
- assert.equal(g.nodes.filter(n=>n.kind==='index').length,7);
- assert.equal(g.edges.length,19);
+ assert.equal(g.nodes.filter(n=>n.kind==='index').length,11);
+ assert.equal(g.edges.length,42);
+ assert.equal(g.edges.filter(e=>e.kind==='method').length,3);
  assert.ok(!g.edges.some(e=>e.kind==='concept'));
  const all=buildLineage(data,Object.keys(relationshipKinds));
- assert.equal(all.edges.length,24);
+ assert.equal(all.edges.length,47);
  assert.equal(all.edges.filter(e=>e.kind==='concept').length,5);
  assert.ok(all.edges.every(e=>e.note&&e.source.startsWith('https://')));
 });
@@ -22,6 +23,12 @@ test('index focus selects only directly connected nodes and links',()=>{
  assert.ok(related.has('imd'));
  assert.ok(related.has('idaci'));
  assert.match(g.edges.find(e=>e.to==='tpi'&&e.kind==='input').note,/before IMD 2025/);
+});
+test('shared method links indices that share no data',()=>{
+ const g=buildLineage(data),related=sharedSources(g,'gpi');
+ assert.ok(related.has('ahah'));
+ assert.ok(related.get('ahah').every(s=>s.kinds.includes('method')));
+ assert.ok(sharedSources(g,'lbn').has('cni'));
 });
 test('unknown index, evidence-free links and duplicated edges rejected',()=>{
  for(const edit of [l=>({...l,to:'missing'}),l=>({...l,note:''}),l=>({...l,source:'not-a-url'})]){

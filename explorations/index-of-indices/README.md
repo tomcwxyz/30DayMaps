@@ -81,3 +81,18 @@ The catalogue contains typed and sourced lineage relationships. The network grou
 ## Editorial chapters
 
 The published root is a lightweight four-question landing page. The shared workbench source remains the development fixture; render-editorial.py generates the directly linkable weights/, compare/, connections/ and meta/ pages, retaining the existing wales/ URL and adding wales/compare/. Only the geographical chapters load maps and national data. The homepage carries no national data payload. Evidence and technical tables are progressively disclosed; the comparison uses a proportional union bar. Score range bars retain DOM nodes so their widths transition rather than flicker. Short entry motion and graph reveal respect OS reduced-motion and a persistent explicit toggle. Existing regression tests run against the original shared fixture and new end-to-end tests exercise the assembled pages. No change to weighting or rank calculation methods.
+
+## Plain-language pass, motion and a wider family tree
+
+Copy across the editorial pages has been rewritten in plain English. The decile palette is now purple (weakest) to teal (strongest), which avoids the conventional red/green judgement palette; accessibility still requires visual testing. Motion stays decorative: a static data-derived home figure, visible scroll entry movement, short marching lines on selected relationships and finite hover motion. All of it is off under reduced motion.
+
+The catalogue grows from seven to eleven editions, each with sources:
+
+- **Left Behind Neighbourhoods** (Local Trust / OCSI): wards in the worst 10% of both the IMD and the Community Needs Index. It is built from two catalogued indices, so it is not independent evidence. Editions used IMD 2015 and 2019.
+- **Priority Places for Food Index** v2.1 (CDRC with Which?): for England, its socio-economic barriers domain uses the IMD 2019 income domain. It builds on the CDRC e-Food Desert Index.
+- **Access to Healthy Assets and Hazards** (CDRC / University of Liverpool): combined with an adapted IMD method. It shares a maker (CDRC) with the PPFI.
+- **Composite UK IMD** 2020 (mySociety): combines the four national deprivation indices, using earlier editions than 2025.
+
+New source nodes: *Community Needs Index series*, *Welsh Index of Multiple Deprivation series* and *CDRC e-Food Desert Index*. A new relationship kind, **Shared or adapted method**, links the IMD, the GPI and AHAH through the IMD's exponential rank transformation. It is shown by default because the method use is documented. Shared method is not shared data. Columns in the network are now ordered by the barycentre heuristic to reduce line crossings. Test expectations are updated to 11 indices, 42 default and 47 total relationships.
+
+The homepage figures are generated from the national analysis artefacts. The PPFI and UK composite additionally reference the Scottish and Northern Irish source series; PPFI uses Welsh 2019 income data. AHAH is pinned to version 5.1 (May 2026), with GeoDS's published OGL status and code linked. Starter ratings only cover documented evidence; no new index has been independently reconstructed. The connection story introduces LBN's dependence on earlier IMD/CNI before showing the graph.

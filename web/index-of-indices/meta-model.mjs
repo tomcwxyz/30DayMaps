@@ -18,6 +18,10 @@ export const initial={
  sfi:{method:[1,'Public methodological description; full pipeline not yet audited.']},
  idaci:{access:[2,'Official File 7 contains scores and ranks.'],method:[1,'Official statistical release and technical report cover the supplementary measure.'],licence:[2,'Government information under OGL, subject to third-party exceptions.']},
  wimd:{access:[2,'Official overall/domain rank workbook downloaded; all 1,917 ranks joined.'],method:[2,'Detailed official technical report and domain chapters.'],licence:[2,'DataMapWales overall-rank layer explicitly uses OGL; this assessment applies to that output, not all inputs.'],uncertainty:[1,'Guidance documents indicator and geography changes and limits of comparability.']},
+ lbn:{access:[1,'Local Trust publishes ward lists and maps.'],method:[2,'Local Trust documents the intersection of earlier IMD and CNI ranks.'],originality:[1,'Both source index families are named; full input overlap not audited.']},
+ ppfi:{method:[2,'Version 2.1 user guide describes the domains and weights.'],uncertainty:[1,'User guide warns against comparing versions.'],originality:[1,'Published guide identifies national deprivation input series.']},
+ ahah:{access:[2,'GeoDS publishes index, domains and component measurement data.'],licence:[2,'GeoDS dataset lists UK Open Government Licence; applies to published dataset.'],method:[2,'Version 5 calculation code and documentation published.'],uncertainty:[1,'Publisher describes routing assumptions and timing limitations.']},
+ ukimd:{access:[2,'mySociety publishes downloadable composite dataset.'],method:[2,'Methodology and analysis describe national anchors and re-prediction.'],originality:[1,'Four national index inputs are identified.']},
  tpi:{access:[1,'Public dashboard and indicator list; complete dataset offered through packages.'],method:[2,'Detailed methodology published.'],uncertainty:[1,'Publisher describes missing data and changes affecting comparability.']}
 };
 export function evaluate(weights,ratings){
