@@ -263,6 +263,7 @@ input[type=range] { width: 100%; accent-color: var(--accent); }
           <label class="choice" id="choiceDigital"><input type="radio" name="product" value="digital" id="prodDigital">
             <span><strong>Digital file by email</strong><span class="price" id="digitalPrice"></span></span></label>
         </div>
+        <div id="frameChoice" hidden><label for="frameFinish">Finish</label><select id="frameFinish"><option value="">Unframed</option></select></div>
         <p class="shopnote" id="shopPrice"></p>
         <p class="giving"><strong>£1 from each Footprint goes to <a href="https://homeless.org.uk/" target="_blank" rel="noopener">Homeless Link</a>.</strong></p>
         <button type="button" class="primary" id="order" disabled>Order this print</button>
@@ -270,7 +271,7 @@ input[type=range] { width: 100%; accent-color: var(--accent); }
       </div>
     <div class="panel">
       <ul class="included" aria-label="What you get">
-        <li><strong>Archival matte art paper</strong>, 200gsm, printed in the UK by Prodigi. Sent unframed.</li>
+        <li id="printDetails"><strong>Archival matte art paper</strong>, 200gsm, printed in the UK by Prodigi. Sent unframed.</li>
         <li><strong>Free tracked UK delivery.</strong> Made to order and usually with you within a week. UK addresses only for now.</li>
         <li><strong>Digital file:</strong> a PNG sharp up to A2 and a PDF that prints at any size, emailed within about 10 minutes.</li>
         <li><strong>Made just for you</strong>, so no returns, but anything that arrives damaged or faulty gets replaced.</li>
@@ -652,6 +653,11 @@ async function loadShop() {
     const c = await r.json();
     if (c.open) {
       shop = c;
+      for (const colour of c.frameColours || []) {
+        const option = document.createElement("option"); option.value = colour;
+        option.textContent = (colour === "natural" ? "Oak" : colour[0].toUpperCase()+colour.slice(1)) + " wood frame";
+        $("frameFinish").append(option);
+      }
       const canPrint = Object.keys(c.sizes || {}).length > 0 && c.shipping;
       $("choicePrint").hidden = !canPrint; $("choiceDigital").hidden = !c.digital;
       $(canPrint ? "prodPrint" : "prodDigital").checked = true;
@@ -662,8 +668,14 @@ async function loadShop() {
 function product() { return $("prodDigital").checked ? "digital" : "print"; }
 function updateShop(ready) {
   if (!shop) return;
-  const size = shop.sizes[$("paper").value];
-  const post = shop.shipping.price ? `+ ${money(shop.shipping.price)} delivery` : "free UK delivery";
+  const paper = $("paper").value, digital = product() === "digital", available = !!shop.frames?.[paper];
+  $("frameChoice").hidden = digital || !available;
+  if (!available) $("frameFinish").value = "";
+  const frame = digital ? "" : $("frameFinish").value;
+  const size = frame ? shop.frames[paper] : shop.sizes[paper];
+  $("sheet").style.outline = frame ? `8px solid ${{black:"#292929",natural:"#bc946d",white:"#f5f3ee"}[frame]}` : "";
+  $("printDetails").textContent = frame ? "Premium matte paper, printed and framed by PrintShrimp. Ready to hang." : "Archival matte art paper, 200gsm, printed in the UK by Prodigi. Sent unframed.";
+  const post = shop.shipping?.price ? `+ ${money(shop.shipping.price)} delivery` : "free UK delivery";
   $("printPrice").textContent = size ? (shop.shipping.price ? `${money(size.price)} ${post}` : money(size.price)) : "not in this size";
   if (shop.digital) $("digitalPrice").textContent = money(shop.digital.price);
   let sellable = true;
@@ -674,7 +686,7 @@ function updateShop(ready) {
   } else if (size) {
     $("shopPrice").textContent = shop.shipping.price
       ? `${size.label}: ${money(size.price)} + ${money(shop.shipping.price)} ${shop.shipping.label}.`
-      : `${size.label}: ${money(size.price)}. ${shop.shipping.label}.`;
+      : `${size.label}${frame ? " — "+(frame === "natural" ? "oak" : frame)+" frame" : ""}: ${money(size.price)}. ${shop.shipping.label}.`;
     $("order").textContent = `Order this print · ${money(size.price)}`;
   } else {
     $("shopPrice").textContent = "This paper size isn't for sale as a print. Choose another size, or the digital file.";
@@ -695,7 +707,7 @@ async function order() {
   btn.disabled = true; st.classList.remove("warn"); st.textContent = "Opening the payment page…";
   try {
     const r = await fetch("api/checkout", { method: "POST", headers: { "Content-Type": "application/json" },
-                                            body: JSON.stringify({ recipe: recipe(), product: product() }) });
+                                            body: JSON.stringify({ recipe: recipe(), product: product(), ...(product() === "print" ? {frame: $("frameFinish").value} : {}) }) });
     const data = await r.json().catch(() => ({}));
     if (!r.ok || !data.url) throw new Error(data.error || "The payment page couldn't be opened.");
     location.href = data.url;
@@ -728,7 +740,7 @@ $("order").addEventListener("click", order);
 // Redraw at most once per frame while someone types or drags: big cities take ~0.1 s to draw.
 let renderQueued = 0;
 const scheduleRender = () => { if (!renderQueued) renderQueued = requestAnimationFrame(() => { renderQueued = 0; render(); }); };
-["prodPrint", "prodDigital"].forEach(id => $(id).addEventListener("change", scheduleRender));
+["prodPrint", "prodDigital", "frameFinish"].forEach(id => $(id).addEventListener("change", scheduleRender));
 ["title", "subtitle", "kicker", "paper", "orient", "width"].forEach(id => $(id).addEventListener("input", scheduleRender));
 window.addEventListener("resize", render);
 (document.fonts ? document.fonts.load('800 20px "Archivo"').then(() => document.fonts.ready) : Promise.resolve()).then(render);

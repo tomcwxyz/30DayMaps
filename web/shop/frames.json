@@ -1,0 +1,26 @@
+{
+  "enabled": false,
+  "provider": "printshrimp",
+  "colours": [
+    "black",
+    "natural",
+    "white"
+  ],
+  "sizes": {
+    "A4": {
+      "label": "A4 framed matte print",
+      "price": 3900,
+      "printshrimp_size": "A4"
+    },
+    "A3": {
+      "label": "A3 framed matte print",
+      "price": 4900,
+      "printshrimp_size": "A3"
+    },
+    "A2": {
+      "label": "A2 framed matte print",
+      "price": 6500,
+      "printshrimp_size": "A2"
+    }
+  }
+}

@@ -309,6 +309,10 @@ button.order { min-height: 48px; padding: 12px 22px; font-size: 16px; flex: 0 1 
         <label class="choice" id="choiceDigital"><input type="radio" name="product" value="digital" id="prodDigital">
           <span><strong>Digital file by email</strong><span class="price" id="digitalPrice"></span></span></label>
       </div>
+      <div id="deliveryChoice" hidden><label for="deliveryRegion">Delivery region</label>
+        <select id="deliveryRegion"><option value="uk">United Kingdom</option><option value="eu">European Union</option></select></div>
+      <div id="frameChoice" hidden><label for="frameFinish">Finish</label>
+        <select id="frameFinish"><option value="">Unframed</option></select></div>
       <div class="sizes" id="sizes" role="radiogroup" aria-label="Size"></div>
       <p class="shopnote" id="shopPrice"></p>
       <p class="giving"><strong>£1 from every sale goes to Mountain Rescue</strong> — to the team closest to the mountain you pick.</p>
@@ -746,8 +750,9 @@ function draw() {
     RN.toCanvas(off, c.items, c.pw, c.ph, Math.max(1, printPx * 1.5) / c.pw);
     const cv = $("preview");
     cv.width = Math.round(cssW * dpr); cv.height = Math.round(cssW * dpr * 3 / 4);
-    drawWall(cv, off, c.pw, c.ph);
-    $("meta").textContent = `${paperName()} · ${c.pw} × ${c.ph} mm, to scale over a 1.4 m sideboard · frame not included`;
+    const finish = shop && deliveryMarket()?.frames?.[$("paper").value] ? selectedFrame() : "";
+    drawWall(cv, off, c.pw, c.ph, finish);
+    $("meta").textContent = `${paperName()} · ${c.pw} × ${c.ph} mm, to scale over a 1.4 m sideboard · ${finish ? finish + " frame (illustrative)" : "illustrative frame not included"}`;
     return;
   }
   const cssW = Math.min(maxW, maxH * c.pw / c.ph);
@@ -952,7 +957,9 @@ async function svgText() {
 
 // ---- shop (shown only when the page is served with its order API) ----------------------------
 let shop = null;
-const money = p => new Intl.NumberFormat("en-GB", { style: "currency", currency: (shop && shop.currency || "gbp").toUpperCase() }).format(p / 100);
+const deliveryMarket = () => product() !== "digital" && $("deliveryRegion").value === "eu" && shop?.eu ? shop.eu : shop;
+const selectedFrame = () => product() === "digital" ? "" : $("frameFinish").value;
+const money = p => new Intl.NumberFormat("en-GB", { style: "currency", currency: (deliveryMarket()?.currency || "gbp").toUpperCase() }).format(p / 100);
 async function loadShop() {
   if (location.protocol === "file:" || RENDER) return;
   try {
@@ -961,6 +968,12 @@ async function loadShop() {
     const c = await r.json();
     if (!c.open) return;
     shop = c;
+    $("deliveryChoice").hidden = !c.eu;
+    for (const colour of c.frameColours || []) {
+      const option = document.createElement("option");
+      option.value = colour; option.textContent = (colour === "natural" ? "Oak" : colour[0].toUpperCase() + colour.slice(1)) + " wood frame";
+      $("frameFinish").append(option);
+    }
     const canPrint = Object.keys(c.sizes || {}).length > 0 && c.shipping;
     $("choicePrint").hidden = !canPrint; $("choiceDigital").hidden = !c.digital;
     $(canPrint ? "prodPrint" : "prodDigital").checked = true;
@@ -982,15 +995,23 @@ function pickSize(k) {
 function updateShop() {
   if (!shop) return;
   const ready = !!state.composed && !$("sheet").classList.contains("busy");
-  const key = $("paper").value, size = shop.sizes[key], digital = product() === "digital";
-  const post = shop.shipping && shop.shipping.price ? `+ ${money(shop.shipping.price)} delivery` : "free UK delivery";
-  $("printPrice").textContent = size ? `from ${money(Math.min(...sizeKeys().map(k => shop.sizes[k] ? shop.sizes[k].price : Infinity)))}, ${post}` : "not in this size";
-  if (shop.digital) $("digitalPrice").textContent = `${money(shop.digital.price)}, any size`;
+  const key = $("paper").value, digital = product() === "digital", market = deliveryMarket();
+  const hasFrames = sizeKeys().some(k => market.frames?.[k]);
+  $("deliveryChoice").hidden = digital || !shop.eu;
+  $("frameChoice").hidden = digital || !hasFrames;
+  if (!hasFrames) $("frameFinish").value = "";
+  const frame = selectedFrame(), sizes = frame ? market.frames : market.sizes, size = sizes[key];
+  const post = market.shipping?.price ? `+ ${money(market.shipping.price)} delivery` : market === shop ? "free UK delivery" : "free EU delivery";
+  const frameColours = {black:"#292929",natural:"#bc946d",white:"#f5f3ee"};
+  $("sheet").style.outline = frame && size && frameColours[frame] && $("viewSheet").getAttribute("aria-pressed") === "true" ? `8px solid ${frameColours[frame]}` : "";
+  const offered = sizeKeys().map(k => sizes[k]?.price).filter(Number.isFinite);
+  $("printPrice").textContent = offered.length ? `from ${money(Math.min(...offered))}, ${post}` : "not in this size";
+  if (shop.digital) $("digitalPrice").textContent = `${new Intl.NumberFormat("en-GB", {style:"currency",currency:shop.currency.toUpperCase()}).format(shop.digital.price/100)}, any size`;
   // sizes, with their prices (a print's price; the digital file is one price for all)
   const keys = sizeKeys();
   $("sizes").hidden = digital;
   $("sizes").innerHTML = keys.map(k => {
-    const p = shop.sizes[k];
+    const p = sizes[k];
     return `<button type="button" data-size="${k}" aria-pressed="${k === key}" ${p ? "" : "disabled"}>` +
       `<span>${sizeName(k)} · ${p ? money(p.price) : "not sold"}</span><small>${sizeDims(k)}</small></button>`;
   }).join("");
@@ -1007,13 +1028,13 @@ function updateShop() {
     ];
   } else if (size) {
     $("buyPrice").textContent = money(size.price);
-    $("buySub").textContent = `${sizeName(key)} print, ${sizeDims(key)} · ${shop.shipping.price ? post : "free UK delivery"}`;
+    $("buySub").textContent = `${sizeName(key)} ${frame ? frame + " framed" : "unframed"} print, ${sizeDims(key)} · ${post}`;
     $("shopPrice").textContent = "";
     $("order").textContent = "Order this print";
     facts = [
-      "Giclée print on 200 gsm Enhanced Matte Art paper: smooth, matte, no optical brighteners",
-      "Printed in the UK by Prodigi and posted flat or in a tube; usually with you within a week",
-      `Unframed${state.style === "panorama" ? ", 3:1 to fit standard panoramic frames" : ", made to fit standard frames"}`,
+      frame ? "Premium matte print, supplied assembled in a wooden frame" : "Giclée print on 200 gsm Enhanced Matte Art paper: smooth, matte, no optical brighteners",
+      frame ? "Printed and framed by PrintShrimp for UK delivery" : market === shop ? "Printed by Prodigi for UK delivery" : "Printed by Prodigi for EU delivery",
+      frame ? `${frame === "natural" ? "Oak" : frame[0].toUpperCase()+frame.slice(1)} wooden frame, delivered ready to hang` : `Unframed${state.style === "panorama" ? ", 3:1 to fit standard panoramic frames" : ", made to fit standard frames"}`,
       "Drawn again at full size from the same data when you order, so it matches this preview",
     ];
   } else {
@@ -1027,14 +1048,14 @@ function updateShop() {
   // the phone bar: price and the same button, always in reach
   document.body.classList.add("selling");
   $("barPrice").textContent = $("buyPrice").textContent;
-  $("barSub").textContent = digital ? "Digital file" : size ? `${sizeName(key)} print · free UK delivery` : "";
+  $("barSub").textContent = digital ? "Digital file" : size ? `${sizeName(key)} ${frame ? "framed" : "print"} · ${post}` : "";
   $("barOrder").disabled = $("order").disabled;
 }
 
 // ---- on a wall, to scale ------------------------------------------------------------------------
 // A plain room drawn in code: a 3 m stretch of wall above a 1.4 m sideboard, so the print shows
 // at its true size. The print itself is the same canvas as the preview.
-function drawWall(canvas, sheet, pw, ph) {
+function drawWall(canvas, sheet, pw, ph, finish = "") {
   const W = canvas.width, H = canvas.height, ctx = canvas.getContext("2d");
   // 2.4 m of wall across, or more if the print needs the height
   const need = (750 + 220 + ph + 44 + 180) / 0.86 * W / H;
@@ -1071,7 +1092,7 @@ function drawWall(canvas, sheet, pw, ph) {
   const cx = sbX + sbW * 0.45, cy = sbY - 220 * mm - frame - fh / 2;
   ctx.save();
   ctx.shadowColor = "rgba(30,25,20,.35)"; ctx.shadowBlur = 40 * mm; ctx.shadowOffsetY = 18 * mm;
-  ctx.fillStyle = "#1E1E1C"; ctx.fillRect(cx - fw / 2 - frame, cy - fh / 2 - frame, fw + 2 * frame, fh + 2 * frame);
+  ctx.fillStyle = ({black:"#292929",natural:"#bc946d",white:"#f5f3ee"})[finish] || "#1E1E1C"; ctx.fillRect(cx - fw / 2 - frame, cy - fh / 2 - frame, fw + 2 * frame, fh + 2 * frame);
   ctx.restore();
   ctx.drawImage(sheet, cx - fw / 2, cy - fh / 2, fw, fh);
   ctx.strokeStyle = "rgba(255,255,255,.08)"; ctx.lineWidth = Math.max(1, 2 * mm);
@@ -1097,7 +1118,7 @@ async function order() {
   btn.disabled = true; st.classList.remove("warn"); st.textContent = "Opening the payment page…";
   try {
     const r = await fetch("api/checkout", { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ recipe: recipe(), route: state.route ? state.route.encoded : undefined, product: product() }) });
+      body: JSON.stringify({ recipe: recipe(), route: state.route ? state.route.encoded : undefined, product: product(), ...(product() === "print" ? {region: $("deliveryRegion").value, frame: selectedFrame()} : {}) }) });
     const data = await r.json().catch(() => ({}));
     if (!r.ok || !data.url) throw new Error(data.error || "The payment page couldn't be opened.");
     location.href = data.url;
@@ -1202,12 +1223,12 @@ function build() {
   $("gpxClear").onclick = () => { const a = PLACES.areas[0]; choosePlace({ lat: a.lat, lon: a.lon, name: a.title, region: a.region, area: a, names: a.names }); };
   $("order").onclick = order;
   $("barOrder").onclick = order;
-  for (const id of ["prodPrint", "prodDigital"]) $(id).addEventListener("change", updateShop);
+  for (const id of ["prodPrint", "prodDigital", "deliveryRegion", "frameFinish"]) $(id).addEventListener("change", () => { updateShop(); draw(); });
   $("sizes").addEventListener("click", e => { const b = e.target.closest("button[data-size]"); if (b) pickSize(b.dataset.size); });
   const setView = wall => {
     state.wall = wall;
     $("viewSheet").setAttribute("aria-pressed", String(!wall)); $("viewWall").setAttribute("aria-pressed", String(wall));
-    draw();
+    draw(); updateShop();
   };
   $("viewSheet").onclick = () => setView(false);
   $("viewWall").onclick = () => setView(true);
