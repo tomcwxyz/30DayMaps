@@ -113,12 +113,7 @@ html[data-motion=off] *,html[data-motion=off] *::before,html[data-motion=off] *:
 .editorial #weights output{font-weight:600;color:var(--accent)}
 .editorial aside button{margin:.2rem .2rem .2rem 0}
 
-/* Opening a "more detail" section slides it open where the browser can. */
-@supports (interpolate-size:allow-keywords){
-  .editorial details.depth{interpolate-size:allow-keywords}
-  .editorial details.depth::details-content{height:0;overflow:clip;transition:height .35s ease,content-visibility .35s allow-discrete}
-  .editorial details.depth[open]::details-content{height:auto}
-}
+/* Keep native disclosure content immediately accessible; animate only the disclosure icon. */
 .editorial details.depth summary{list-style:none;display:flex;align-items:center;gap:.55rem}
 .editorial details.depth summary::-webkit-details-marker{display:none}
 .editorial details.depth summary::before{content:"+";display:inline-grid;place-items:center;width:1.3rem;height:1.3rem;border:1px solid currentColor;border-radius:50%;font-weight:400;line-height:1;transition:transform .25s}

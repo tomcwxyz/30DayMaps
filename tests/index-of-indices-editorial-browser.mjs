@@ -39,6 +39,7 @@ try{
  assert.equal(await page.locator('#left-title').innerText(),'IMD 2025');
  assert.equal(await page.locator('#right-title').innerText(),'Agency');
  await page.getByText('Compare each part of the Good Place Index',{exact:true}).click();
+ await page.waitForFunction(()=>document.querySelector('#comparison')?.innerText.includes('0.895'));
  assert.match(await page.locator('#comparison').innerText(),/0\.895/);
  assert.equal(await page.locator('#domain-comparison table tr').count(),6);
  await page.locator('nav.nation-links a').last().click();
