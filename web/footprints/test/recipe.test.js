@@ -66,3 +66,25 @@ test("district tiles skip empty space even when the print rectangle exceeds the 
     template:"https://example.invalid/{z}/{x}/{y}",fetch:async()=>{throw Error("must not fetch");}
   }),/area is too big/);
 });
+
+test("new colours and context survive checkout, older recipes stay clipped",()=>{
+  const T = require("../lib/themes");
+  assert.equal(Object.keys(T.themes).length,20);
+  assert.deepStrictEqual([T.band(74),T.band(75),T.band(249),T.band(250)],[0,1,1,2]);
+  for(const theme of Object.keys(T.themes)){
+    const r=validateRecipe({...good,theme,boundary:"E08000032",context:true,outline:true,width_km:32});
+    assert.equal(r.theme,theme); assert.equal(r.context,true);
+  }
+  assert.ok(!("context" in validateRecipe({...good,context:true})));
+  assert.ok(!("context" in validateRecipe({...good,boundary:"E08000032"})));
+});
+test("district context requests surrounding full-resolution tiles beyond the old limit",async()=>{
+  const D=require("../lib/footprints-data");
+  const lat=53.85,lon=-1.88,ring=[[-1000,-1000],[1000,-1000],[1000,1000],[-1000,1000],[-1000,-1000]];
+  let requests=0;
+  await D.buildFromTiles(lat,lon,40000,40000,{
+    boundaryRings:[ring],context:true,template:"https://example.invalid/{z}/{x}/{y}",
+    fetch:async()=>{requests++;return {status:404};}
+  });
+  assert.ok(requests>600 && requests<=1600);
+});
