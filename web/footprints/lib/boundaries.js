@@ -23,7 +23,7 @@
   function fitWidth(rings, aspect) {
     let x=0, y=0;
     for (const r of rings) for (const [a,b] of r) { x=Math.max(x,Math.abs(a)); y=Math.max(y,Math.abs(b)); }
-    return Math.max(.5, Math.ceil(2*Math.max(x,y/aspect)*1.06/100)/10);
+    return Math.max(.5, Math.ceil(2*Math.max(x,y/aspect)*1.035/100)/10);
   }
   function path(rings) {
     const p = new Path2D();
