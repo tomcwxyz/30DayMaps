@@ -167,10 +167,10 @@ def os_buildings(bounds, cache=Path("data/raw")) -> gpd.GeoDataFrame:
     return gpd.GeoDataFrame(pd.concat(frames, ignore_index=True), crs=27700)
 
 
-def osm_buildings(bounds_lonlat, crs, cache=Path("data/raw")) -> gpd.GeoDataFrame:
+def osm_buildings(bounds_lonlat, crs, cache=Path("data/raw"), *, boundary=None) -> gpd.GeoDataFrame:
     """OpenStreetMap buildings, from OpenFreeMap's vector tiles (see maps/osm_tiles.py)."""
     from maps import osm_tiles
-    return osm_tiles.buildings(bounds_lonlat, crs, cache)
+    return osm_tiles.buildings(bounds_lonlat, crs, cache, boundary=boundary)
 
 
 # --- Rendering ---------------------------------------------------------------
@@ -250,7 +250,7 @@ def make(spec: Spec, out: Path = OUT) -> dict:
         buildings = os_buildings(bounds)
     else:
         lonlat = Transformer.from_crs(crs, 4326, always_xy=True).transform_bounds(*bounds)
-        buildings = osm_buildings(lonlat, crs)
+        buildings = osm_buildings(lonlat, crs, boundary=boundary) if boundary is not None else osm_buildings(lonlat, crs)
     buildings = buildings.loc[buildings.geometry.notna()]
     if boundary is not None:
         buildings = gpd.clip(buildings, boundary, keep_geom_type=True)
