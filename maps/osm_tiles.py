@@ -32,6 +32,8 @@ USER_AGENT = "30DayMaps-footprints/0.2 (+https://github.com/tomcwxyz/30DayMaps)"
 CREDIT = "Data from OpenStreetMap (openstreetmap.org/copyright) · © OpenMapTiles · OpenFreeMap"
 EARTH = 2 * math.pi * 6378137  # Web Mercator world width in metres
 MAX_TILES = 600
+MAX_DISTRICT_TILES = 1200
+MAX_CONTEXT_TILES = 1600
 # Each tile repeats a margin of its neighbours. Clip to the tile, plus a sliver of
 # overlap so neighbouring pieces of a building print without a hairline seam.
 OVERLAP = 1
@@ -104,12 +106,35 @@ def fetch_tile(url: str, session=requests, attempts: int = 3) -> bytes:
     raise RuntimeError(f"Map tile unavailable after {attempts} tries")
 
 
-def buildings(bounds_lonlat, crs, cache=Path("data/raw"), session=requests) -> gpd.GeoDataFrame:
+def district_tiles(boundary):
+    """Zoom-14 tiles intersecting the district, in the same frame as tile decoding."""
+    from shapely.prepared import prep
+
+    west, south, east, north = boundary.to_crs(4326).total_bounds
+    xs, ys = tile_range(west, south, east, north)
+    geom = prep(boundary.to_crs(3857).union_all())
+    unit = EARTH / 2 ** ZOOM
+    pad = unit * 0.001
+    tiles = []
+    # A one-tile buffer ensures exact tile-edge boundaries are not missed.
+    n = 2 ** ZOOM
+    for x in range(max(0, xs.start - 1), min(n, xs.stop + 1)):
+        for y in range(max(0, ys.start - 1), min(n, ys.stop + 1)):
+            left, top = x * unit - EARTH / 2, EARTH / 2 - y * unit
+            frame = box(left-pad, top-unit-pad, left+unit+pad, top+pad)
+            if geom.intersects(frame):
+                tiles.append((x, y))
+                if len(tiles) > MAX_DISTRICT_TILES:
+                    raise ValueError("This district needs more than 1,200 detailed map tiles")
+    return tiles
+
+
+def buildings(bounds_lonlat, crs, cache=Path("data/raw"), session=requests, *, boundary=None, context=False) -> gpd.GeoDataFrame:
     """Every building in a lon/lat box (west, south, east, north), projected to `crs`."""
     west, south, east, north = bounds_lonlat
     xs, ys = tile_range(west, south, east, north)
-    tiles = [(x, y) for x in xs for y in ys]
-    if len(tiles) > MAX_TILES:
+    tiles = district_tiles(boundary) if boundary is not None and not context else [(x, y) for x in xs for y in ys]
+    if (boundary is None or context) and len(tiles) > (MAX_CONTEXT_TILES if boundary is not None and context else MAX_TILES):
         raise ValueError(f"That area needs {len(tiles)} map tiles; choose a smaller width")
     template = tile_template(session)
     version = template.rstrip("/").split("/")[-4] if template.count("/") >= 4 else "tiles"

@@ -3,7 +3,7 @@
 "use strict";
 
 const PAPERS = ["A4", "A3", "A2", "A1", "50x70", "square"];
-const THEMES = ["paper", "night", "blue", "teal", "red", "ink"];
+const THEMES = Object.keys(require("../lib/themes").themes);
 const LIMITS = { name: 60, title: 60, subtitle: 140, kicker: 40 };
 const MAX_JSON = 500;
 
@@ -24,6 +24,8 @@ function num(value, lo, hi, what) {
 // Returns a clean recipe or throws an Error with a message safe to show customers.
 function validateRecipe(input) {
   if (!input || typeof input !== "object") throw new Error("Missing design");
+  const boundary = input.boundary == null ? null : input.boundary;
+  if (boundary !== null && (typeof boundary !== "string" || !/^[ENSW]\d{8}$/.test(boundary))) throw new Error("Unknown council boundary");
   const r = {
     v: 1,
     lat: Math.round(num(input.lat, -85, 85, "Latitude") * 1e5) / 1e5,
@@ -34,10 +36,11 @@ function validateRecipe(input) {
     kicker: cleanText(input.kicker, LIMITS.kicker),
     paper: String(input.paper),
     orient: input.orient === "landscape" ? "landscape" : "portrait",
-    width_km: Math.round(num(input.width_km, 0.5, 20, "Width") * 10) / 10,
+    width_km: Math.round(num(input.width_km, 0.5, boundary ? 45 : 20, "Width") * 10) / 10,
     theme: String(input.theme),
     source: "osm",  // print what the customer saw: the web page uses OpenStreetMap
   };
+  if (boundary) { r.boundary = boundary; r.outline = input.outline === true; if (input.context === true) r.context = true; }
   if (!r.title) throw new Error("Add a title");
   if (!PAPERS.includes(r.paper)) throw new Error("Unknown paper size");
   if (!THEMES.includes(r.theme)) throw new Error("Unknown colours");
