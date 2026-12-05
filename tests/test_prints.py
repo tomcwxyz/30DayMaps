@@ -171,3 +171,45 @@ def test_district_tiles_skip_large_empty_rectangle():
     tiles = osm_tiles.district_tiles(boundary)
     assert 0 < len(tiles) < 200
     assert len(tiles) == len(set(tiles))
+
+def test_palette_parity_and_context_recipe():
+    import json
+    from pathlib import Path
+    from maps.footprint_themes import PALETTES, band
+    js = (Path(__file__).resolve().parents[1] / "web/footprints/lib/themes.js").read_text()
+    browser = json.loads(js.split("const themes = ", 1)[1].split(";\n", 1)[0])
+    assert browser == PALETTES
+    assert len(PALETTES) == 20
+    assert [band(i) for i in (74,75,249,250)] == [0,1,1,2]
+    spec = prints.spec_from_recipe({"v":1,"lat":53.85,"lon":-1.88,
+        "name":"Bradford","title":"Bradford District","paper":"A1","width_km":32,
+        "theme":"dusk","boundary":"E08000032","context":True})
+    assert spec.context and spec.theme == "dusk"
+
+
+def test_context_multicolour_render(tmp_path, monkeypatch):
+    from pyproj import Transformer
+    cx, cy = Transformer.from_crs(4326,3857,always_xy=True).transform(-1.88,53.85)
+    boundary = gpd.GeoSeries([box(cx-1000,cy-1000,cx+1000,cy+1000)],crs=3857)
+    all_buildings = gpd.GeoDataFrame(geometry=[
+        box(cx-10,cy-10,cx,cy),
+        box(cx+20,cy+20,cx+80,cy+80),
+        box(cx+2000,cy,cx+2020,cy+20)],crs=3857)
+    monkeypatch.setattr(prints.admin_boundaries,"fetch",lambda code,crs: boundary)
+    def load(bounds,crs,**kwargs):
+        assert kwargs["context"] is True
+        return all_buildings
+    monkeypatch.setattr(prints,"osm_buildings",load)
+    original_draw=prints.draw
+    def check_draw(spec, visible, bounds, source, filename, **kwargs):
+        assert len(visible)==2
+        assert set(visible.colour_band)=={0,2}
+        assert len(kwargs["context_buildings"])==3
+        return original_draw(spec,visible,bounds,source,filename,**kwargs)
+    monkeypatch.setattr(prints,"draw",check_draw)
+    spec=prints.Spec(name="Context",title="Context",lat=53.85,lon=-1.88,source="osm",
+        boundary="E08000032",context=True,outline=True,theme="dusk",paper="A4",
+        width_km=9,formats=["web","pdf"],dpi=80)
+    result=prints.make(spec,tmp_path)
+    assert result["buildings"]==2
+    assert all(__import__("pathlib").Path(p).stat().st_size>0 for p in result["files"])
