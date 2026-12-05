@@ -45,3 +45,24 @@ test("district fitting retains every polygon and scales for portrait or landscap
     }
   }
 });
+
+test("district tiles skip empty space even when the print rectangle exceeds the city limit", async () => {
+  const D = require("../lib/footprints-data");
+  const lat = 53.85, lon = -1.88;
+  const ring = [[-18000,-18000],[18000,18000],[18000,19000],[-18000,-17000],[-18000,-18000]];
+  const range = D.tileRange(D.boxAround(lat, lon, 42000, 42000));
+  assert.ok((range.x1-range.x0+1)*(range.y1-range.y0+1) > D.MAX_TILES);
+  const tiles = D.districtTiles(lat,lon,[ring]);
+  assert.ok(tiles.length > 0 && tiles.length < 200);
+  assert.equal(new Set(tiles.map(t=>t.join("/"))).size,tiles.length);
+  let requests=0;
+  const result = await D.buildFromTiles(lat,lon,42000,42000,{
+    boundaryRings:[ring], template:"https://example.invalid/{z}/{x}/{y}",
+    fetch:async()=>{requests++;return {status:404};}
+  });
+  assert.equal(requests,tiles.length);
+  assert.equal(result.rings.length,0);
+  await assert.rejects(D.buildFromTiles(lat,lon,42000,42000,{
+    template:"https://example.invalid/{z}/{x}/{y}",fetch:async()=>{throw Error("must not fetch");}
+  }),/area is too big/);
+});
