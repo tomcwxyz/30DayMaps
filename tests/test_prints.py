@@ -146,7 +146,7 @@ def test_district_make_clips_buildings_before_render(tmp_path, monkeypatch):
         box(cx+2000,cy,cx+2020,cy+20),
     ], crs=3857)
     monkeypatch.setattr(prints.admin_boundaries, "fetch", lambda code, crs: boundary)
-    monkeypatch.setattr(prints, "osm_buildings", lambda bounds, crs: buildings)
+    monkeypatch.setattr(prints, "osm_buildings", lambda bounds, crs, **kwargs: buildings)
     def check_draw(spec, visible, bounds, source, filename, **kwargs):
         assert len(visible) == 2
         assert visible.geometry.area.sum() == pytest.approx(1800)
@@ -157,3 +157,17 @@ def test_district_make_clips_buildings_before_render(tmp_path, monkeypatch):
     spec = prints.Spec(name="District", title="District", lat=53.85, lon=-1.88,
                        source="osm", boundary="E08000032", width_km=9, formats=["web"])
     assert prints.make(spec, tmp_path)["buildings"] == 2
+
+def test_district_tiles_skip_large_empty_rectangle():
+    from maps import osm_tiles
+    from shapely.geometry import Polygon
+    from pyproj import Transformer
+    cx, cy = Transformer.from_crs(4326, 3857, always_xy=True).transform(-1.88, 53.85)
+    ring = Polygon([(cx-30000, cy-30000), (cx+30000,cy+30000),
+                    (cx+30000,cy+32000), (cx-30000,cy-28000)])
+    boundary = gpd.GeoSeries([ring], crs=3857)
+    xs, ys = osm_tiles.tile_range(*boundary.to_crs(4326).total_bounds)
+    assert len(xs)*len(ys) > osm_tiles.MAX_TILES
+    tiles = osm_tiles.district_tiles(boundary)
+    assert 0 < len(tiles) < 200
+    assert len(tiles) == len(set(tiles))
