@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import re
 import textwrap
 from dataclasses import dataclass, field
@@ -25,6 +26,7 @@ import pandas as pd
 import requests
 from pyproj import CRS, Transformer
 
+from maps import admin_boundaries
 from maps.common import download
 from maps.footprints import building_layer, clip
 
@@ -71,6 +73,8 @@ class Spec:
     dpi: int = 300
     formats: list[str] = field(default_factory=lambda: ["print", "web", "pdf"])
     year: int = 2026
+    boundary: str | None = None
+    outline: bool = False
 
     @property
     def slug(self) -> str:
@@ -177,7 +181,7 @@ def colours(spec: Spec):
 
 
 def draw(spec: Spec, buildings: gpd.GeoDataFrame, bounds, source: str, filename: Path,
-         *, dpi: int, vector: bool = False) -> Path:
+         *, dpi: int, vector: bool = False, boundary=None) -> Path:
     pw, ph = paper_mm(spec.paper, spec.landscape)
     lay = layout(pw, ph, bool(spec.kicker))
     ink, bg, muted = colours(spec)
@@ -185,7 +189,11 @@ def draw(spec: Spec, buildings: gpd.GeoDataFrame, bounds, source: str, filename:
     ax = fig.add_axes(lay["map"])
     ax.set_facecolor(bg)
     ax.axis("off")
-    clip(buildings, bounds).plot(ax=ax, color=ink, lw=0, rasterized=not vector)
+    visible = clip(buildings, bounds)
+    if not visible.empty:
+        visible.plot(ax=ax, color=ink, lw=0, rasterized=not vector)
+    if boundary is not None and spec.outline:
+        boundary.boundary.plot(ax=ax, color=muted, linewidth=0.45)
     ax.set_xlim(bounds[0], bounds[2]); ax.set_ylim(bounds[1], bounds[3])
     ax.set_aspect("equal", adjustable="box")
 
@@ -207,6 +215,9 @@ def draw(spec: Spec, buildings: gpd.GeoDataFrame, bounds, source: str, filename:
     if spec.note:
         credit = f"{spec.note} · {credit}"
     fig.text(left, lay["margin"] * 0.55 / ph, credit, color=muted, fontsize=max(5.5, pt * 0.17), va="bottom")
+    if boundary is not None:
+        fig.text(left, lay["margin"] * 0.55 / ph + to_frac(max(5.5, pt * 0.17) * 1.3),
+                 admin_boundaries.CREDIT, color=muted, fontsize=max(5.5, pt * 0.17), va="bottom")
     filename = Path(filename)
     filename.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(filename, dpi=dpi, facecolor=bg)
@@ -218,28 +229,43 @@ def make(spec: Spec, out: Path = OUT) -> dict:
     pw, ph = paper_mm(spec.paper, spec.landscape)
     lay = layout(pw, ph, bool(spec.kicker))
     source = pick_source(spec)
-    if source == "os":
+    if spec.boundary:
+        if source != "osm":
+            raise ValueError("District prints require OpenStreetMap buildings")
+        crs = CRS.from_epsg(3857)
+    elif source == "os":
         crs = CRS.from_epsg(27700)
     else:
         crs = gpd.GeoSeries.from_xy([spec.lon], [spec.lat], crs=4326).estimate_utm_crs()
     centre = Transformer.from_crs(4326, crs, always_xy=True).transform(spec.lon, spec.lat)
-    bounds = ground_window(centre, spec.width_km * 1000, lay["map"], pw, ph)
+    # The browser uses Web Mercator distances scaled by cos(latitude).
+    width_m = spec.width_km * 1000 / math.cos(math.radians(spec.lat)) if spec.boundary else spec.width_km * 1000
+    bounds = ground_window(centre, width_m, lay["map"], pw, ph)
+    boundary = admin_boundaries.fetch(spec.boundary, crs) if spec.boundary else None
+    if boundary is not None:
+        xmin, ymin, xmax, ymax = boundary.total_bounds
+        if xmin < bounds[0] or ymin < bounds[1] or xmax > bounds[2] or ymax > bounds[3]:
+            raise ValueError("The whole council boundary must fit inside the print")
     if source == "os":
         buildings = os_buildings(bounds)
     else:
         lonlat = Transformer.from_crs(crs, 4326, always_xy=True).transform_bounds(*bounds)
         buildings = osm_buildings(lonlat, crs)
     buildings = buildings.loc[buildings.geometry.notna()]
+    if boundary is not None:
+        buildings = gpd.clip(buildings, boundary, keep_geom_type=True)
+        if buildings.empty:
+            raise ValueError("No buildings inside the selected council boundary")
     folder = Path(out) / spec.slug
     stem = f"{spec.slug}-{spec.paper.lower()}{'-landscape' if spec.landscape else ''}"
     files = []
     if "print" in spec.formats:
-        files.append(draw(spec, buildings, bounds, source, folder / f"{stem}-{spec.dpi}dpi.png", dpi=spec.dpi))
+        files.append(draw(spec, buildings, bounds, source, folder / f"{stem}-{spec.dpi}dpi.png", dpi=spec.dpi, boundary=boundary))
     if "pdf" in spec.formats:
-        files.append(draw(spec, buildings, bounds, source, folder / f"{stem}.pdf", dpi=spec.dpi, vector=True))
+        files.append(draw(spec, buildings, bounds, source, folder / f"{stem}.pdf", dpi=spec.dpi, vector=True, boundary=boundary))
     if "web" in spec.formats:
         web_dpi = max(72, int(2000 / (max(pw, ph) / MM_PER_INCH)))  # long edge ≈ 2000 px
-        files.append(draw(spec, buildings, bounds, source, folder / f"{stem}-web.png", dpi=web_dpi))
+        files.append(draw(spec, buildings, bounds, source, folder / f"{stem}-web.png", dpi=web_dpi, boundary=boundary))
     summary = {"place": spec.name, "source": source, "paper": spec.paper,
                "landscape": spec.landscape, "ground_km": [round((bounds[2] - bounds[0]) / 1000, 2),
                                                           round((bounds[3] - bounds[1]) / 1000, 2)],
@@ -264,7 +290,10 @@ def spec_from_recipe(recipe: str | dict) -> Spec:
         raise ValueError("Unknown recipe version")
     lat, lon = float(recipe["lat"]), float(recipe["lon"])
     width = float(recipe["width_km"])
-    if not (-85 <= lat <= 85 and -180 <= lon <= 180 and 0.5 <= width <= 20):
+    boundary = recipe.get("boundary")
+    if boundary is not None and not admin_boundaries.valid_code(boundary):
+        raise ValueError("Unknown council boundary")
+    if not (-85 <= lat <= 85 and -180 <= lon <= 180 and 0.5 <= width <= (45 if boundary else 20)):
         raise ValueError("Recipe position or width out of range")
     if recipe["paper"] not in PAPERS or recipe["theme"] not in THEMES:
         raise ValueError("Recipe paper or colours not recognised")
@@ -279,7 +308,8 @@ def spec_from_recipe(recipe: str | dict) -> Spec:
     return Spec(name=text["name"] or "Place", lat=lat, lon=lon, title=text["title"],
                 subtitle=text["subtitle"], kicker=text["kicker"], paper=recipe["paper"],
                 landscape=recipe.get("orient") == "landscape", width_km=width,
-                theme=recipe["theme"], source=recipe.get("source", "osm"))
+                theme=recipe["theme"], source="osm" if boundary else recipe.get("source", "osm"),
+                boundary=boundary, outline=recipe.get("outline") is True)
 
 
 def spec_from_args(args) -> Spec:
