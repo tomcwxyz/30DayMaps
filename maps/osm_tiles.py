@@ -33,6 +33,7 @@ CREDIT = "Data from OpenStreetMap (openstreetmap.org/copyright) · © OpenMapTil
 EARTH = 2 * math.pi * 6378137  # Web Mercator world width in metres
 MAX_TILES = 600
 MAX_DISTRICT_TILES = 1200
+MAX_CONTEXT_TILES = 1600
 # Each tile repeats a margin of its neighbours. Clip to the tile, plus a sliver of
 # overlap so neighbouring pieces of a building print without a hairline seam.
 OVERLAP = 1
@@ -128,12 +129,12 @@ def district_tiles(boundary):
     return tiles
 
 
-def buildings(bounds_lonlat, crs, cache=Path("data/raw"), session=requests, *, boundary=None) -> gpd.GeoDataFrame:
+def buildings(bounds_lonlat, crs, cache=Path("data/raw"), session=requests, *, boundary=None, context=False) -> gpd.GeoDataFrame:
     """Every building in a lon/lat box (west, south, east, north), projected to `crs`."""
     west, south, east, north = bounds_lonlat
     xs, ys = tile_range(west, south, east, north)
-    tiles = district_tiles(boundary) if boundary is not None else [(x, y) for x in xs for y in ys]
-    if boundary is None and len(tiles) > MAX_TILES:
+    tiles = district_tiles(boundary) if boundary is not None and not context else [(x, y) for x in xs for y in ys]
+    if (boundary is None or context) and len(tiles) > (MAX_CONTEXT_TILES if boundary is not None and context else MAX_TILES):
         raise ValueError(f"That area needs {len(tiles)} map tiles; choose a smaller width")
     template = tile_template(session)
     version = template.rstrip("/").split("/")[-4] if template.count("/") >= 4 else "tiles"
