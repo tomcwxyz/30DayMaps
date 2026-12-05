@@ -21,7 +21,7 @@
 
   const TILEJSON = "https://tiles.openfreemap.org/planet";
   const TILE_Z = 14, PARALLEL = 4, OVERLAP = 1, MAX_TILES = 600;
-  const MAX_DISTRICT_TILES = 1200;
+  const MAX_DISTRICT_TILES = 1200, MAX_CONTEXT_TILES = 1600;
   const EARTH = 2 * Math.PI * 6378137, R = 6378137;
   const UNIT = 0.2;  // metres per pack unit
   const CREDIT = "Data from OpenStreetMap (openstreetmap.org/copyright) · © OpenMapTiles · OpenFreeMap";
@@ -184,10 +184,10 @@
     const fetchFn = opts.fetch || fetch, headers = opts.headers || {};
     const template = opts.template || cachedTemplate || (cachedTemplate = await tileTemplate(fetchFn, headers));
     const { x0, x1, y0, y1 } = tileRange(boxAround(lat, lon, w * 1.02, h * 1.02));
-    const tiles = opts.boundaryRings ? districtTiles(lat, lon, opts.boundaryRings) : [];
-    if (!opts.boundaryRings) {
+    const tiles = opts.boundaryRings && !opts.context ? districtTiles(lat, lon, opts.boundaryRings) : [];
+    if (!opts.boundaryRings || opts.context) {
       for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) tiles.push([x, y]);
-      if (tiles.length > MAX_TILES) throw new Error("that area is too big; choose a smaller width");
+      if (tiles.length > (opts.context && opts.boundaryRings ? MAX_CONTEXT_TILES : MAX_TILES)) throw new Error(opts.context ? "Surrounding area is too large; choose district buildings only" : "that area is too big; choose a smaller width");
     }
     const k = Math.cos(lat * Math.PI / 180);
     const X0 = lon / 360 * EARTH, Y0 = R * Math.asinh(Math.tan(lat * Math.PI / 180));
