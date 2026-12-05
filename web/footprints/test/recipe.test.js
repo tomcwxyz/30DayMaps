@@ -25,3 +25,23 @@ test("worst case still fits Stripe's 500 character metadata", () => {
   const r = validateRecipe({ ...good, name: "n".repeat(60), title: "t".repeat(60), subtitle: "s".repeat(140), kicker: "k".repeat(40) });
   assert.ok(JSON.stringify(r).length <= 500);
 });
+
+test("district orders preserve official code, outline and wider map extent", () => {
+  const r = validateRecipe({...good, name: "Bradford District", paper: "A1", boundary: "E08000032", width_km: 34.5, outline: true});
+  assert.equal(r.boundary, "E08000032"); assert.equal(r.width_km, 34.5); assert.equal(r.outline, true);
+  assert.throws(() => validateRecipe({...good, boundary: "invalid", width_km: 30}));
+  assert.throws(() => validateRecipe({...good, boundary: "E08000032", width_km: 46}));
+});
+test("district fitting retains every polygon and scales for portrait or landscape", () => {
+  const B = require("../lib/boundaries");
+  const D = require("../lib/footprints-data");
+  const geometry = {type:"MultiPolygon",coordinates:[[[[-2,53.8],[-1.8,53.8],[-1.8,53.9],[-2,53.9],[-2,53.8]]],[[[-1.75,53.9],[-1.74,53.9],[-1.74,53.91],[-1.75,53.9]]]]};
+  const c = B.centre(geometry), rings = B.rings(geometry,c.lat,c.lon,D.offsetMetres);
+  assert.equal(rings.length,2);
+  for (const aspect of [.6,1.3]) {
+    const w = B.fitWidth(rings,aspect)*1000;
+    for (const ring of rings) for (const [x,y] of ring) {
+      assert.ok(Math.abs(x)<w/2); assert.ok(Math.abs(y)<w*aspect/2);
+    }
+  }
+});
