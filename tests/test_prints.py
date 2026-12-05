@@ -120,3 +120,40 @@ def test_bad_recipes_are_refused(change):
             "kicker": "", "paper": "A3", "orient": "portrait", "width_km": 4, "theme": "paper"}
     with pytest.raises(ValueError):
         prints.spec_from_recipe({**base, **change})
+
+def test_district_recipe_preserves_boundary_and_extended_width():
+    recipe = {"v": 1, "lat": 53.85, "lon": -1.88, "name": "Bradford District",
+              "title": "Bradford District", "paper": "A1", "orient": "landscape",
+              "width_km": 35, "theme": "blue", "boundary": "E08000032", "outline": True}
+    spec = prints.spec_from_recipe(recipe)
+    assert spec.boundary == "E08000032" and spec.outline
+    assert spec.width_km == 35 and spec.source == "osm"
+    with pytest.raises(ValueError):
+        prints.spec_from_recipe({**recipe, "boundary": "bad"})
+    with pytest.raises(ValueError):
+        prints.spec_from_recipe({**recipe, "boundary": None})
+    with pytest.raises(ValueError):
+        prints.spec_from_recipe({**recipe, "width_km": 46})
+
+
+def test_district_make_clips_buildings_before_render(tmp_path, monkeypatch):
+    from pyproj import Transformer
+    cx, cy = Transformer.from_crs(4326, 3857, always_xy=True).transform(-1.88, 53.85)
+    boundary = gpd.GeoSeries([box(cx-1000, cy-1000, cx+1000, cy+1000)], crs=3857)
+    buildings = gpd.GeoDataFrame(geometry=[
+        box(cx-20,cy-20,cx+20,cy+20),
+        box(cx+990,cy,cx+1010,cy+20),
+        box(cx+2000,cy,cx+2020,cy+20),
+    ], crs=3857)
+    monkeypatch.setattr(prints.admin_boundaries, "fetch", lambda code, crs: boundary)
+    monkeypatch.setattr(prints, "osm_buildings", lambda bounds, crs: buildings)
+    def check_draw(spec, visible, bounds, source, filename, **kwargs):
+        assert len(visible) == 2
+        assert visible.geometry.area.sum() == pytest.approx(1800)
+        assert kwargs["boundary"].equals(boundary)
+        filename.parent.mkdir(parents=True, exist_ok=True)
+        return filename
+    monkeypatch.setattr(prints, "draw", check_draw)
+    spec = prints.Spec(name="District", title="District", lat=53.85, lon=-1.88,
+                       source="osm", boundary="E08000032", width_km=9, formats=["web"])
+    assert prints.make(spec, tmp_path)["buildings"] == 2
