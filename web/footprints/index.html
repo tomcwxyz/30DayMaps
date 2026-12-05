@@ -458,7 +458,9 @@ function currentWindow() {
 // Buildings already fetched still serve any smaller window at the same centre.
 function needsReload() {
   const L = state.loaded, g = currentWindow();
-  return !state.rings || !L || L.lat !== state.lat || L.lon !== state.lon || g.w > L.w + 1 || g.h > L.h + 1;
+  if (!state.rings?.length || !L || L.lat !== state.lat || L.lon !== state.lon) return true;
+  if (state.boundary && L.boundary === state.boundary.code) return false;
+  return g.w > L.w + 1 || g.h > L.h + 1;
 }
 
 const canUseApi = location.protocol.startsWith("http");
@@ -551,7 +553,7 @@ async function load() {
     }
     // 2. The shared place cache
     let cacheMiss = false;
-    if (!from && cacheOn && g.w <= 20000) {
+    if (!from && !state.boundary && cacheOn && g.w <= 20000) {
       try {
         const q = new URLSearchParams({ lat: state.lat, lon: state.lon, w: (g.w / 1000).toFixed(2) });
         const r = await fetch(`api/pack?${q}`);
@@ -575,16 +577,16 @@ async function load() {
       setStatus("Loading OpenStreetMap buildings…");
       showLoading(`Drawing buildings in ${state.place}…`, tileDetail());
       const result = await FD.buildFromTiles(state.lat, state.lon, g.w, g.h,
-        { onProgress: (done, total) => {
+        { boundaryRings: state.boundary?.rings, isCurrent: current, onProgress: (done, total) => {
           if (!current()) return;
           tileDone = done; tileTotal = total;
           showLoading(`Drawing buildings in ${state.place}…`, tileDetail(), done, total);
         } });
       if (!current()) return;
       state.rings = result.rings;
-      state.loaded = { lat: state.lat, lon: state.lon, w: g.w * 1.02, h: g.h * 1.02 };
+      state.loaded = { lat: state.lat, lon: state.lon, w: g.w * 1.02, h: g.h * 1.02, boundary: state.boundary?.code };
       from = "tiles";
-      if (cacheMiss && g.w <= 20000) {
+      if (!state.boundary && cacheMiss && g.w <= 20000) {
         fetch("api/pack", { method: "POST", headers: { "Content-Type": "application/json" }, keepalive: true,
           body: JSON.stringify({ lat: state.lat, lon: state.lon, w: g.w / 1000 }) }).catch(() => {});
       }
@@ -596,7 +598,7 @@ async function load() {
       (from === "tiles" ? ` in ${secs()} s.` : ` from a ${from} map.`));
   } catch (e) {
     if (!current()) return;
-    setStatus(`Couldn't load buildings: ${e.message}. Check your connection and try again.`, true);
+    setStatus(`Couldn't load buildings: ${e.message}.`, true);
   } finally {
     if (current()) { finishLoading(); $("load").disabled = false; render(); }
   }
