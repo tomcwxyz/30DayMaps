@@ -146,7 +146,9 @@ button:disabled { opacity: .5; cursor: progress; }
 .swatches { display: flex; gap: 8px; flex-wrap: wrap; }
 .swatch { width: 44px; height: 44px; border-radius: 50%; padding: 0; position: relative; border: 2px solid var(--line); }
 .swatch[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
-.swatch span { position: absolute; inset: 12px; border-radius: 50%; }
+.swatch span { position: absolute; inset: 9px; border-radius: 50%; }
+.swgroup { margin-bottom: 12px; }
+.swgroup > p { font-size: 12px; color: var(--muted); margin: 0 0 6px; }
 .range { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 10px; }
 .range output { font: 500 13px var(--mono); font-variant-numeric: tabular-nums; min-width: 4.5em; text-align: right; color: var(--fg); }
 input[type=range] { width: 100%; accent-color: var(--accent); }
@@ -205,7 +207,7 @@ input[type=range] { width: 100%; accent-color: var(--accent); }
         <button type="submit" id="find">Find</button>
       </div>
       <div class="results" id="results" aria-live="polite"></div>
-      <div id="boundaryOptions" hidden><p id="boundaryName" class="credit"></p><label><input type="checkbox" id="boundaryOutline"> Show boundary outline</label><p class="credit">Buildings are clipped to the selected council boundary and fitted to your sheet.</p></div>
+      <div id="boundaryOptions" hidden><p id="boundaryName" class="credit"></p><label for="boundaryMode">District presentation<select id="boundaryMode"><option value="context">With surrounding buildings</option><option value="clipped">District buildings only</option></select></label><label><input type="checkbox" id="boundaryOutline"> Show boundary outline</label><p class="credit">Context uses muted buildings outside the district. The whole district fits your sheet.</p></div>
       <div class="load-progress" id="loadProgress" hidden aria-label="Map loading progress">
         <strong id="loadHeading">Preparing your map…</strong>
         <div class="load-track" id="loadTrack" role="progressbar" aria-label="Map tiles processed" aria-valuemin="0" aria-valuemax="100"><span class="load-fill" id="loadFill"></span></div>
@@ -240,7 +242,7 @@ input[type=range] { width: 100%; accent-color: var(--accent); }
       </label>
       <div>
         <div style="font-size:13px;color:var(--muted);margin-bottom:6px">Colours</div>
-        <div class="swatches" id="themes" role="group" aria-label="Colour theme"></div>
+        <div id="themes" role="group" aria-label="Colour theme"></div><p class="credit" id="themeLabel"></p>
       </div>
       <button type="button" class="primary" id="load">Draw buildings</button>
       <div class="status" id="status" role="status"></div>
@@ -288,18 +290,12 @@ input[type=range] { width: 100%; accent-color: var(--accent); }
 
 <script src="lib/footprints-data.js"></script>
 <script src="lib/boundaries.js"></script>
+<script src="lib/themes.js"></script>
 <script>
 "use strict";
 const MM_PER_IN = 25.4, PT_TO_MM = 25.4 / 72;
 const PAPERS = { A4: [210, 297], A3: [297, 420], A2: [420, 594], A1: [594, 841], "50x70": [500, 700], square: [300, 300] };
-const THEMES = {
-  paper: { ink: "#1E353B", bg: "#F7F6F0", muted: "#8A9B9B", label: "Paper" },
-  night: { ink: "#EDE6D6", bg: "#17252B", muted: "#7F9399", label: "Night" },
-  blue:  { ink: "#F1F5F7", bg: "#1F4A66", muted: "#9DB5C4", label: "Blueprint" },
-  teal:  { ink: "#EAF4F1", bg: "#145C5E", muted: "#8EBDB9", label: "Teal" },
-  red:   { ink: "#FCEFE6", bg: "#9A2C25", muted: "#E2A497", label: "Red" },
-  ink:   { ink: "#111111", bg: "#FFFFFF", muted: "#888888", label: "Ink" },
-};
+const THEMES = window.FootprintsThemes.themes;
 const PRESETS = [
   ["Newcastle", 54.9738, -1.6132, "Newcastle and Gateshead", 9],
   ["York", 53.9590, -1.0815, "York", 6], ["Durham", 54.7761, -1.5733, "Durham", 4],
@@ -343,7 +339,7 @@ function groundWindow(map) {
 // build (a big city would freeze the page), so start a new batch every ~1,000 rings,
 // but only before an outer ring, so a courtyard always shares a batch with its building.
 const BATCH = 1000;
-function buildingPath(rings) {
+function singlePath(rings) {
   const batches = [];
   let p = new Path2D(), n = 0;
   for (const r of rings) {
@@ -358,6 +354,30 @@ function buildingPath(rings) {
   }
   batches.push(p);
   return batches;
+}
+
+function buildingPath(rings) {
+  const groups = [[],[],[]];
+  let polygon = [], area = 0;
+  const flush = () => {
+    if (polygon.length) groups[window.FootprintsThemes.band(Math.abs(area)/2)].push(...polygon);
+    polygon = []; area = 0;
+  };
+  for (const r of rings) {
+    let signed = 0;
+    for (let i=0,j=r.length-1;i<r.length;j=i++) signed += (r[j][0]-r[i][0])*(r[j][1]+r[i][1]);
+    if (signed < 0) flush();
+    polygon.push(r); area += signed;
+  }
+  flush();
+  return groups.map(singlePath);
+}
+function contextMode() { return !!state.boundary && $("boundaryMode").value === "context"; }
+function paintBuildings(ctx, paths, theme, context = false) {
+  for (let i=0;i<paths.length;i++) {
+    ctx.fillStyle = context ? theme.ink : (theme.bands?.[i] || theme.ink);
+    for (const batch of paths[i]) ctx.fill(batch,"nonzero");
+  }
 }
 
 function wrapLines(ctx, text, maxW) {
@@ -391,13 +411,16 @@ function drawSheet(canvas, pxPerMM, path) {
   ctx.translate(m.x + m.w / 2, m.y + m.h / 2); ctx.scale(s, s);
   ctx.fillStyle = t.ink;
   if (path) {
+    if (contextMode()) {
+      ctx.save(); ctx.globalAlpha = 0.15; paintBuildings(ctx,path,t,true); ctx.restore();
+    }
     ctx.save();
     if (state.boundary) ctx.clip(state.boundary.path, "evenodd");
-    for (const batch of path) ctx.fill(batch, "nonzero");
+    paintBuildings(ctx,path,t);
     ctx.restore();
   } else if (!state.boundary) drawPlaceholder(ctx, g, t);
   if (state.boundary && (!path || $("boundaryOutline").checked)) {
-    ctx.strokeStyle = t.muted; ctx.lineWidth = 0.45 * PT_TO_MM / s;
+    ctx.strokeStyle = t.muted; ctx.lineWidth = 0.8 * PT_TO_MM / s;
     ctx.stroke(state.boundary.path);
   }
   ctx.restore();
@@ -459,7 +482,10 @@ function currentWindow() {
 function needsReload() {
   const L = state.loaded, g = currentWindow();
   if (!state.rings?.length || !L || L.lat !== state.lat || L.lon !== state.lon) return true;
-  if (state.boundary && L.boundary === state.boundary.code) return false;
+  if (state.boundary && L.boundary === state.boundary.code) {
+    if (!contextMode()) return false;
+    return !L.context || g.w > L.w + 1 || g.h > L.h + 1;
+  }
   return g.w > L.w + 1 || g.h > L.h + 1;
 }
 
@@ -525,7 +551,7 @@ function finishLoading() {
 async function load() {
   const generation = ++loadGeneration;
   const current = () => generation === loadGeneration;
-  const g = currentWindow();
+  const g = currentWindow(), context = contextMode();
   if (state.boundary && g.w > MAX_DISTRICT_WIDTH * 1000) { finishLoading(); $("load").disabled = false; setStatus("This district is too large for the current building tile limit. Try landscape orientation or another district.", true); render(); return; }
   $("load").disabled = true;
   const t0 = performance.now(), secs = () => ((performance.now() - t0) / 1000).toFixed(0);
@@ -577,14 +603,14 @@ async function load() {
       setStatus("Loading OpenStreetMap buildings…");
       showLoading(`Drawing buildings in ${state.place}…`, tileDetail());
       const result = await FD.buildFromTiles(state.lat, state.lon, g.w, g.h,
-        { boundaryRings: state.boundary?.rings, isCurrent: current, onProgress: (done, total) => {
+        { boundaryRings: state.boundary?.rings, context, isCurrent: current, onProgress: (done, total) => {
           if (!current()) return;
           tileDone = done; tileTotal = total;
           showLoading(`Drawing buildings in ${state.place}…`, tileDetail(), done, total);
         } });
       if (!current()) return;
       state.rings = result.rings;
-      state.loaded = { lat: state.lat, lon: state.lon, w: g.w * 1.02, h: g.h * 1.02, boundary: state.boundary?.code };
+      state.loaded = { lat: state.lat, lon: state.lon, w: g.w * 1.02, h: g.h * 1.02, boundary: state.boundary?.code, context };
       from = "tiles";
       if (!state.boundary && cacheMiss && g.w <= 20000) {
         fetch("api/pack", { method: "POST", headers: { "Content-Type": "application/json" }, keepalive: true,
@@ -662,7 +688,8 @@ function choose(lat, lon, name, widthKm, city, boundary = null) {
   $("boundaryOptions").hidden = !boundary;
   $("boundaryName").textContent = boundary ? name + " · " + boundary.code + " · ONS May 2026" : "";
   $("width").disabled = !!boundary;
-  $("boundaryOutline").checked = false;
+  $("boundaryOutline").checked = !!boundary;
+  $("boundaryMode").value = "context";
   state.lat = lat; state.lon = lon; state.place = name; state.city = city || null;
   document.querySelectorAll(".city").forEach(b => b.setAttribute("aria-pressed", !!city && b.dataset.slug === city.slug));
   $("title").value = name;
@@ -746,7 +773,7 @@ function recipe() {
   return { v: 1, lat: state.lat, lon: state.lon, name: state.place, title: w.title, subtitle: w.subtitle,
            kicker: w.kicker, paper: $("paper").value, orient: $("orient").value,
            width_km: currentWindow().w / 1000, theme: state.theme,
-           ...(state.boundary ? { boundary: state.boundary.code, outline: $("boundaryOutline").checked } : {}) };
+           ...(state.boundary ? { boundary: state.boundary.code, outline: $("boundaryOutline").checked, context: contextMode() } : {}) };
 }
 async function order() {
   const btn = $("order"), st = $("orderStatus");
@@ -768,18 +795,28 @@ for (const [label, lat, lon, title, wkm] of PRESETS) {
   b.addEventListener("click", () => choose(lat, lon, title, wkm));
   $("presets").appendChild(b);
 }
-for (const [key, t] of Object.entries(THEMES)) {
-  const b = document.createElement("button");
-  b.type = "button"; b.className = "swatch"; b.title = t.label; b.setAttribute("aria-label", t.label);
-  b.style.background = t.bg; b.setAttribute("aria-pressed", key === state.theme);
-  const dot = document.createElement("span"); dot.style.background = t.ink; b.appendChild(dot);
-  b.addEventListener("click", () => {
-    state.theme = key;
-    document.querySelectorAll(".swatch").forEach(s => s.setAttribute("aria-pressed", s === b));
-    render();
-  });
-  $("themes").appendChild(b);
+for (const group of ["Classic","Coloured ink","Multicolour"]) {
+  const section = document.createElement("div"); section.className = "swgroup";
+  const heading = document.createElement("p"); heading.textContent = group;
+  const swatches = document.createElement("div"); swatches.className = "swatches";
+  for (const [key,t] of Object.entries(THEMES).filter(([,t])=>t.group===group)) {
+    const b = document.createElement("button"); b.type = "button"; b.className = "swatch";
+    b.title = t.label; b.setAttribute("aria-label",t.label);
+    b.style.background = t.bg; b.setAttribute("aria-pressed",key===state.theme);
+    const dot = document.createElement("span");
+    dot.style.background = t.bands ? "linear-gradient(90deg,"+t.bands[0]+" 0 33.3%,"+t.bands[1]+" 33.3% 66.6%,"+t.bands[2]+" 66.6% 100%)" : t.ink;
+    b.appendChild(dot);
+    b.addEventListener("click",()=>{
+      state.theme=key;
+      document.querySelectorAll(".swatch").forEach(s=>s.setAttribute("aria-pressed",s===b));
+      $("themeLabel").textContent=t.label+(t.bands?" · three inks based on footprint size, not building use":"");
+      render();
+    });
+    swatches.appendChild(b);
+  }
+  section.append(heading,swatches); $("themes").appendChild(section);
 }
+$("themeLabel").textContent=THEMES[state.theme].label;
 $("controls").addEventListener("submit", search);
 $("areaMode").addEventListener("change", () => {
   ++searchGeneration; $("results").textContent = "";
@@ -787,6 +824,7 @@ $("areaMode").addEventListener("change", () => {
   if ($("areaMode").value === "place" && state.boundary) choose(state.lat, state.lon, state.place.replace(/ District$/, ""), 9);
 });
 $("load").addEventListener("click", load);
+$("boundaryMode").addEventListener("change", () => { render(); if (needsReload()) load(); });
 $("order").addEventListener("click", order);
 // Redraw at most once per frame while someone types or drags: big cities take ~0.1 s to draw.
 let renderQueued = 0;
