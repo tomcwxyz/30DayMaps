@@ -199,11 +199,13 @@ input[type=range] { width: 100%; accent-color: var(--accent); }
   <form class="panel" id="controls" autocomplete="off">
     <fieldset>
       <legend>Place</legend>
+      <label for="areaMode">Map area<select id="areaMode"><option value="place">Town, street or postcode</option><option value="district">UK council / administrative district</option></select></label>
       <div class="search">
         <input type="search" id="q" placeholder="Search a town, street or postcode" aria-label="Search for a place">
         <button type="submit" id="find">Find</button>
       </div>
       <div class="results" id="results" aria-live="polite"></div>
+      <div id="boundaryOptions" hidden><p id="boundaryName" class="credit"></p><label><input type="checkbox" id="boundaryOutline"> Show boundary outline</label><p class="credit">Buildings are clipped to the selected council boundary and fitted to your sheet.</p></div>
       <div class="load-progress" id="loadProgress" hidden aria-label="Map loading progress">
         <strong id="loadHeading">Preparing your map…</strong>
         <div class="load-track" id="loadTrack" role="progressbar" aria-label="Map tiles processed" aria-valuemin="0" aria-valuemax="100"><span class="load-fill" id="loadFill"></span></div>
@@ -285,6 +287,7 @@ input[type=range] { width: 100%; accent-color: var(--accent); }
 </div>
 
 <script src="lib/footprints-data.js"></script>
+<script src="lib/boundaries.js"></script>
 <script>
 "use strict";
 const MM_PER_IN = 25.4, PT_TO_MM = 25.4 / 72;
@@ -309,6 +312,8 @@ const PRESETS = [
 // server), so previews, prepared cities, cached places and shop prints all match.
 const FD = window.FootprintsData;
 const CREDIT = FD.CREDIT;
+const BD = window.FootprintsBoundaries;
+const MAX_DISTRICT_WIDTH = 45;
 
 const state = { lat: 54.9738, lon: -1.6132, place: "Newcastle and Gateshead", theme: "blue", rings: null, loaded: null };
 const START = { lat: state.lat, lon: state.lon };   // still here means nobody has picked a place yet
@@ -328,7 +333,8 @@ function layout(pw, ph, hasKicker) {
   return { margin, titlePt, map };
 }
 function groundWindow(map) {
-  const wm = parseFloat($("width").value) * 1000;
+  const km = state.boundary ? BD.fitWidth(state.boundary.rings, map.h / map.w) : parseFloat($("width").value);
+  const wm = km * 1000;
   return { w: wm, h: wm * map.h / map.w };
 }
 
@@ -384,8 +390,16 @@ function drawSheet(canvas, pxPerMM, path) {
   ctx.beginPath(); ctx.rect(m.x, m.y, m.w, m.h); ctx.clip();
   ctx.translate(m.x + m.w / 2, m.y + m.h / 2); ctx.scale(s, s);
   ctx.fillStyle = t.ink;
-  if (path) for (const batch of path) ctx.fill(batch, "nonzero");   // rings are wound so holes stay holes
-  else drawPlaceholder(ctx, g, t);
+  if (path) {
+    ctx.save();
+    if (state.boundary) ctx.clip(state.boundary.path, "evenodd");
+    for (const batch of path) ctx.fill(batch, "nonzero");
+    ctx.restore();
+  } else if (!state.boundary) drawPlaceholder(ctx, g, t);
+  if (state.boundary && (!path || $("boundaryOutline").checked)) {
+    ctx.strokeStyle = t.muted; ctx.lineWidth = 0.45 * PT_TO_MM / s;
+    ctx.stroke(state.boundary.path);
+  }
   ctx.restore();
 
   // Words
@@ -404,6 +418,7 @@ function drawSheet(canvas, pxPerMM, path) {
   ctx.fillStyle = t.muted; ctx.textBaseline = "bottom";
   ctx.font = `400 ${Math.max(5.5, pt * 0.17) * PT_TO_MM}px Archivo, Arial, sans-serif`;
   ctx.fillText(CREDIT, x, ph - lay.margin * 0.55);
+  if (state.boundary) ctx.fillText(BD.CREDIT, x, ph - lay.margin * 0.55 - Math.max(5.5, pt * 0.17) * PT_TO_MM * 1.3);
   return { lay, g };
 }
 
@@ -428,11 +443,11 @@ function render() {
   const { g } = drawSheet(c, pxPerMM, needsReload() ? null : path);
   c.style.width = (c.width / (window.devicePixelRatio || 1)) + "px";
   sheet.style.width = c.style.width;
-  $("widthOut").textContent = `${(+$("width").value).toFixed(1)} km`;
+  $("widthOut").textContent = `${(g.w/1000).toFixed(1)} km${state.boundary ? " (auto-fit)" : ""}`;
   $("meta").textContent = path && !needsReload()
-    ? `${state.place} · ${(g.w / 1000).toFixed(1)} × ${(g.h / 1000).toFixed(1)} km · ${state.buildings.toLocaleString("en-GB")} buildings`
+    ? `${state.place} · ${(g.w / 1000).toFixed(1)} × ${(g.h / 1000).toFixed(1)} km · ${state.boundary ? "council boundary" : state.buildings.toLocaleString("en-GB") + " buildings"}`
     : `${state.place} · ${(g.w / 1000).toFixed(1)} × ${(g.h / 1000).toFixed(1)} km · press Draw buildings`;
-  const ready = path && !needsReload();
+  const ready = path && !needsReload() && g.w <= MAX_DISTRICT_WIDTH * 1000;
   updateShop(ready);
 }
 
@@ -509,6 +524,7 @@ async function load() {
   const generation = ++loadGeneration;
   const current = () => generation === loadGeneration;
   const g = currentWindow();
+  if (state.boundary && g.w > MAX_DISTRICT_WIDTH * 1000) { finishLoading(); $("load").disabled = false; setStatus("This district is too large for the current building tile limit. Try landscape orientation or another district.", true); render(); return; }
   $("load").disabled = true;
   const t0 = performance.now(), secs = () => ((performance.now() - t0) / 1000).toFixed(0);
   let from = null, tileDone = 0, tileTotal = 0;
@@ -535,7 +551,7 @@ async function load() {
     }
     // 2. The shared place cache
     let cacheMiss = false;
-    if (!from && cacheOn) {
+    if (!from && cacheOn && g.w <= 20000) {
       try {
         const q = new URLSearchParams({ lat: state.lat, lon: state.lon, w: (g.w / 1000).toFixed(2) });
         const r = await fetch(`api/pack?${q}`);
@@ -576,7 +592,7 @@ async function load() {
     path = buildingPath(state.rings);
     state.buildings = countBuildings(state.rings, g);
     if (!state.rings.length) setStatus("No buildings mapped here. Try a wider area or another place.", true);
-    else setStatus(`Loaded ${state.buildings.toLocaleString("en-GB")} buildings` +
+    else setStatus((state.boundary ? "District map ready" : `Loaded ${state.buildings.toLocaleString("en-GB")} buildings`) +
       (from === "tiles" ? ` in ${secs()} s.` : ` from a ${from} map.`));
   } catch (e) {
     if (!current()) return;
@@ -589,13 +605,30 @@ async function load() {
 function setStatus(text, warn) { const s = $("status"); s.textContent = text; s.classList.toggle("warn", !!warn); }
 
 // ---- Search -----------------------------------------------------------------
+let searchGeneration = 0;
 async function search(ev) {
   ev.preventDefault();
   const q = $("q").value.trim(); if (!q) return;
+  const generation = ++searchGeneration;
   const box = $("results"); box.textContent = "Searching…";
+  if ($("areaMode").value === "district") {
+    try {
+      const r = await fetch("api/boundary?" + new URLSearchParams({q}));
+      const hits = await r.json();
+      if (generation !== searchGeneration) return;
+      if (!r.ok) throw new Error(hits.error || "Boundary search failed");
+      box.textContent = hits.length ? "" : "No council found. Try its official name.";
+      for (const h of hits) {
+        const b = document.createElement("button"); b.type = "button"; b.textContent = h.name + " — council area";
+        b.addEventListener("click", () => chooseDistrict(h.code, h.name)); box.appendChild(b);
+      }
+    } catch(e) { if (generation === searchGeneration) box.textContent = e.message; }
+    return;
+  }
   try {
     const r = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&q=${encodeURIComponent(q)}`, { headers: { "Accept-Language": "en-GB" } });
     const hits = await r.json();
+    if (generation !== searchGeneration) return;
     box.textContent = "";
     if (!hits.length) { box.textContent = "No matches. Try adding the town or country."; return; }
     for (const h of hits) {
@@ -603,9 +636,31 @@ async function search(ev) {
       b.addEventListener("click", () => { choose(+h.lat, +h.lon, h.name || h.display_name.split(",")[0]); box.textContent = ""; });
       box.appendChild(b);
     }
-  } catch { box.textContent = "Search isn't reachable right now. Try an example place below."; }
+  } catch { if (generation === searchGeneration) box.textContent = "Search isn't reachable right now. Try an example place below."; }
 }
-function choose(lat, lon, name, widthKm, city) {
+async function chooseDistrict(code, name) {
+  const generation = ++searchGeneration;
+  $("results").textContent = "Loading council boundary…";
+  try {
+    const r = await fetch("api/boundary?" + new URLSearchParams({code}));
+    const feature = await r.json();
+    if (generation !== searchGeneration) return;
+    if (!r.ok) throw new Error(feature.error || "Boundary unavailable");
+    const c = BD.centre(feature.geometry), rings = BD.rings(feature.geometry, c.lat, c.lon, FD.offsetMetres);
+    const label = code.startsWith("E08") ? name + " District" : name;
+    choose(c.lat, c.lon, label, null, null, { code, rings, path: BD.path(rings) });
+    $("results").textContent = "";
+  } catch(e) { if (generation === searchGeneration) $("results").textContent = e.message; }
+}
+function choose(lat, lon, name, widthKm, city, boundary = null) {
+  ++searchGeneration;
+  state.boundary = boundary;
+  $("areaMode").value = boundary ? "district" : "place";
+  $("q").placeholder = boundary ? "Search a UK council" : "Search a town, street or postcode";
+  $("boundaryOptions").hidden = !boundary;
+  $("boundaryName").textContent = boundary ? name + " · " + boundary.code + " · ONS May 2026" : "";
+  $("width").disabled = !!boundary;
+  $("boundaryOutline").checked = false;
   state.lat = lat; state.lon = lon; state.place = name; state.city = city || null;
   document.querySelectorAll(".city").forEach(b => b.setAttribute("aria-pressed", !!city && b.dataset.slug === city.slug));
   $("title").value = name;
@@ -688,7 +743,8 @@ function recipe() {
   const w = words();
   return { v: 1, lat: state.lat, lon: state.lon, name: state.place, title: w.title, subtitle: w.subtitle,
            kicker: w.kicker, paper: $("paper").value, orient: $("orient").value,
-           width_km: +$("width").value, theme: state.theme };
+           width_km: currentWindow().w / 1000, theme: state.theme,
+           ...(state.boundary ? { boundary: state.boundary.code, outline: $("boundaryOutline").checked } : {}) };
 }
 async function order() {
   const btn = $("order"), st = $("orderStatus");
@@ -723,13 +779,19 @@ for (const [key, t] of Object.entries(THEMES)) {
   $("themes").appendChild(b);
 }
 $("controls").addEventListener("submit", search);
+$("areaMode").addEventListener("change", () => {
+  ++searchGeneration; $("results").textContent = "";
+  $("q").placeholder = $("areaMode").value === "district" ? "Search a UK council" : "Search a town, street or postcode";
+  if ($("areaMode").value === "place" && state.boundary) choose(state.lat, state.lon, state.place.replace(/ District$/, ""), 9);
+});
 $("load").addEventListener("click", load);
 $("order").addEventListener("click", order);
 // Redraw at most once per frame while someone types or drags: big cities take ~0.1 s to draw.
 let renderQueued = 0;
 const scheduleRender = () => { if (!renderQueued) renderQueued = requestAnimationFrame(() => { renderQueued = 0; render(); }); };
-["prodPrint", "prodDigital"].forEach(id => $(id).addEventListener("change", scheduleRender));
+["prodPrint", "prodDigital", "boundaryOutline"].forEach(id => $(id).addEventListener("change", scheduleRender));
 ["title", "subtitle", "kicker", "paper", "orient", "width"].forEach(id => $(id).addEventListener("input", scheduleRender));
+["paper", "orient", "kicker"].forEach(id => $(id).addEventListener("change", () => { if (state.boundary && needsReload()) load(); }));
 window.addEventListener("resize", render);
 (document.fonts ? document.fonts.load('800 20px "Archivo"').then(() => document.fonts.ready) : Promise.resolve()).then(render);
 render();
