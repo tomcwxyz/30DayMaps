@@ -3,7 +3,7 @@
 "use strict";
 
 const PAPERS = ["A4", "A3", "A2", "A1", "50x70", "square"];
-const THEMES = ["paper", "night", "blue", "teal", "red", "ink"];
+const THEMES = Object.keys(require("../lib/themes").themes);
 const LIMITS = { name: 60, title: 60, subtitle: 140, kicker: 40 };
 const MAX_JSON = 500;
 
@@ -40,7 +40,7 @@ function validateRecipe(input) {
     theme: String(input.theme),
     source: "osm",  // print what the customer saw: the web page uses OpenStreetMap
   };
-  if (boundary) { r.boundary = boundary; r.outline = input.outline === true; }
+  if (boundary) { r.boundary = boundary; r.outline = input.outline === true; if (input.context === true) r.context = true; }
   if (!r.title) throw new Error("Add a title");
   if (!PAPERS.includes(r.paper)) throw new Error("Unknown paper size");
   if (!THEMES.includes(r.theme)) throw new Error("Unknown colours");
