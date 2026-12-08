@@ -27,7 +27,15 @@ def validate(raw):
         label = " ".join(re.sub(r"[\x00-\x1f\x7f\u2028\u2029]", " ", unicodedata.normalize("NFC", label)).split())
         if not 1 <= len(label) <= 40 or a.get("style") not in ("label", "building", "heart") or a.get("position") not in ("auto", "left", "right", "above"):
             raise ValueError("Invalid landmark design")
-        result.append(dict(lat=lat, lon=lon, label=label, style=a["style"], position=a["position"]))
+        colours = {}
+        for key in ("text_colour", "icon_colour"):
+            value = a.get(key)
+            if value is None or value == "":
+                continue
+            if not isinstance(value, str) or not re.fullmatch(r"#[0-9a-fA-F]{6}", value):
+                raise ValueError("Invalid landmark colour")
+            colours[key] = value.upper()
+        result.append(dict(lat=lat, lon=lon, label=label, style=a["style"], position=a["position"], **colours))
     return result
 
 
@@ -42,6 +50,8 @@ def draw(ax, annotations, buildings, bounds, map_w, map_h, title_pt, ink, bg):
     f = fpt * 25.4 / 72
     pad = f * .6
     for a in annotations:
+        icon = a.get("icon_colour") or ink
+        text = a.get("text_colour") or ink
         x, y = transform.transform(a["lon"], a["lat"])
         if not (xmin <= x <= xmax and ymin <= y <= ymax):
             raise ValueError(f"Landmark outside print: {a['label']}")
@@ -51,7 +61,7 @@ def draw(ax, annotations, buildings, bounds, map_w, map_h, title_pt, ink, bg):
             if matches.empty:
                 raise ValueError(f"No building at landmark: {a['label']}")
             smallest = int(matches.geometry.area.to_numpy().argmin())
-            matches.iloc[[smallest]].plot(ax=ax, facecolor=bg, edgecolor=ink, linewidth=fpt*.22, zorder=5)
+            matches.iloc[[smallest]].plot(ax=ax, facecolor=bg, edgecolor=icon, linewidth=fpt*.22, zorder=5)
         mx, my = (x-xmin)/(xmax-xmin)*map_w, (ymax-y)/(ymax-ymin)*map_h
         w = min(map_w-2*pad, len(a["label"])*f*.7+2*pad)
         direction = a["position"] if a["position"] != "auto" else ("right" if mx < map_w/2 else "left")
@@ -60,14 +70,14 @@ def draw(ax, annotations, buildings, bounds, map_w, map_h, title_pt, ink, bg):
         tx = max(w/2+pad,min(map_w-w/2-pad,tx))
         ty = max(f/2+pad,min(map_h-f/2-pad,ty))
         xx, yy = xmin+tx/map_w*(xmax-xmin), ymax-ty/map_h*(ymax-ymin)
-        line, = ax.plot([x,xx],[y,yy],color=ink,lw=fpt*.13,zorder=6)
+        line, = ax.plot([x,xx],[y,yy],color=icon,lw=fpt*.13,zorder=6)
         line.set_path_effects([patheffects.withStroke(linewidth=fpt*.36, foreground=bg)])
         if a["style"] == "heart":
-            ax.text(x,y,"♥",ha="center",va="center",fontsize=fpt*1.7,color=ink,zorder=7,
+            ax.text(x,y,"♥",ha="center",va="center",fontsize=fpt*1.7,color=icon,zorder=7,
                     path_effects=[patheffects.withStroke(linewidth=fpt*.25,foreground=bg)])
         else:
-            ax.plot(x,y,"o",markersize=fpt*.64,markerfacecolor=ink,markeredgecolor=bg,
+            ax.plot(x,y,"o",markersize=fpt*.64,markerfacecolor=icon,markeredgecolor=bg,
                     markeredgewidth=fpt*.16,zorder=7)
         ax.text(xx,yy,a["label"],ha="center",va="center",fontsize=fpt,fontweight="semibold",
-                color=ink,zorder=8,bbox=dict(facecolor=bg,edgecolor="none",boxstyle="square,pad=0.3"),
+                color=text,zorder=8,bbox=dict(facecolor=bg,edgecolor="none",boxstyle="square,pad=0.3"),
                 clip_on=True, parse_math=False)
