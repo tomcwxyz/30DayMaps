@@ -1,0 +1,64 @@
+name: EU unframed quote audit
+on:
+  workflow_dispatch:
+  push:
+    branches: [shared-eu-unframed]
+    paths: [.github/workflows/eu-unframed-quotes.yml]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Request live quotes and email the existing shop owner privately
+        env:
+          PRODIGI_API_KEY: ${{ secrets.PRODIGI_API_KEY }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          SHOP_EMAIL_FROM: ${{ vars.SHOP_EMAIL_FROM }}
+          SHOP_OWNER_EMAIL: ${{ vars.SHOP_OWNER_EMAIL }}
+          SHOP_REPLY_TO: ${{ vars.SHOP_REPLY_TO }}
+        shell: bash
+        run: |
+          set -eu
+          umask 077
+          private_dir="$(mktemp -d)"
+          trap 'rm -rf "$private_dir"' EXIT
+          export QUOTE_DIR="$private_dir"
+          python - <<'PY'
+          import os
+          from email.utils import parseaddr
+          if not all(os.environ.get(k) for k in ("PRODIGI_API_KEY", "RESEND_API_KEY", "SHOP_EMAIL_FROM")):
+              raise SystemExit("Missing existing shop credentials")
+          recipient = os.environ.get("SHOP_OWNER_EMAIL") or os.environ.get("SHOP_REPLY_TO")
+          if not recipient or not parseaddr(recipient)[1]:
+              raise SystemExit("Missing configured shop owner email")
+          PY
+          python -m maps.unframed_quotes --shop footprints --env live --all-eu --output "$private_dir/footprints-eu.csv"
+          python -m maps.unframed_quotes --shop peaks --env live --all-eu --output "$private_dir/peaks-eu.csv"
+          python - <<'PY'
+          import base64, json, os
+          from pathlib import Path
+          from email.utils import parseaddr
+          from urllib.request import Request, urlopen
+          from urllib.error import HTTPError, URLError
+          recipient = parseaddr(os.environ.get("SHOP_OWNER_EMAIL") or os.environ["SHOP_REPLY_TO"])[1]
+          attachments = [{"filename":p.name,"content":base64.b64encode(p.read_bytes()).decode("ascii")}
+                         for p in sorted(Path(os.environ["QUOTE_DIR"]).glob("*.csv"))]
+          payload = {"from":os.environ["SHOP_EMAIL_FROM"],"to":[recipient],
+                     "subject":"Peaks and Footprints – private EU print quote audit",
+                     "text":"Attached are live supplier quotes for review. No orders placed. Do not publish account-specific costs.",
+                     "attachments":attachments}
+          req = Request("https://api.resend.com/emails", data=json.dumps(payload).encode(), method="POST",
+                        headers={"Authorization":"Bearer "+os.environ["RESEND_API_KEY"],"Content-Type":"application/json"})
+          try:
+              with urlopen(req,timeout=30) as res:
+                  if res.status not in (200,201,202): raise SystemExit("Private report email not accepted")
+          except (HTTPError, URLError):
+              raise SystemExit("Private report email failed; no quote content logged") from None
+          print("Private report email accepted. No orders submitted.")
+          PY
