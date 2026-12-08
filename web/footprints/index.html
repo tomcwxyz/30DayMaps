@@ -244,6 +244,16 @@ input[type=range] { width: 100%; accent-color: var(--accent); }
         <div style="font-size:13px;color:var(--muted);margin-bottom:6px">Colours</div>
         <div id="themes" role="group" aria-label="Colour theme"></div><p class="credit" id="themeLabel"></p>
       </div>
+      <fieldset style="margin:1rem 0;padding:.8rem;border:1px solid currentColor">
+        <legend>Add something special</legend>
+        <p class="credit">Highlight up to three meaningful places on your artwork, at no extra cost.</p>
+        <label for="landmarkQuery">Find a landmark on this map</label>
+        <div class="search"><input id="landmarkQuery" type="search" placeholder="e.g. City Hall"><button type="button" id="landmarkSearch">Find</button></div>
+        <div id="landmarkResults" class="results" aria-live="polite"></div>
+        <button type="button" id="landmarkPick" aria-pressed="false">Pick a spot on the map</button>
+        <div id="landmarkList"></div>
+        <p class="credit" id="landmarkStatus" role="status"></p>
+      </fieldset>
       <button type="button" class="primary" id="load">Draw buildings</button>
       <div class="status" id="status" role="status"></div>
 
@@ -291,6 +301,7 @@ input[type=range] { width: 100%; accent-color: var(--accent); }
 <script src="lib/footprints-data.js"></script>
 <script src="lib/boundaries.js"></script>
 <script src="lib/themes.js"></script>
+<script src="lib/annotations.js"></script>
 <script>
 "use strict";
 const MM_PER_IN = 25.4, PT_TO_MM = 25.4 / 72;
@@ -310,8 +321,9 @@ const FD = window.FootprintsData;
 const CREDIT = FD.CREDIT;
 const BD = window.FootprintsBoundaries;
 const MAX_DISTRICT_WIDTH = 45;
+const MA = window.MapAnnotations;
 
-const state = { lat: 54.9738, lon: -1.6132, place: "Newcastle and Gateshead", theme: "blue", rings: null, loaded: null };
+const state = { lat: 54.9738, lon: -1.6132, place: "Newcastle and Gateshead", theme: "blue", rings: null, loaded: null, annotations: [] };
 const START = { lat: state.lat, lon: state.lon };   // still here means nobody has picked a place yet
 const $ = id => document.getElementById(id);
 
@@ -426,6 +438,7 @@ function drawSheet(canvas, pxPerMM, path) {
   }
   ctx.restore();
 
+  if (path) MA.draw(ctx,state.annotations,m,g,lay.titlePt,t,state.lat,state.lon,state.rings);
   // Words
   const x = lay.margin; let y = lay.margin; const pt = lay.titlePt;
   ctx.textBaseline = "top";
@@ -472,9 +485,77 @@ function render() {
     ? `${state.place} · ${(g.w / 1000).toFixed(1)} × ${(g.h / 1000).toFixed(1)} km · ${state.boundary ? "council boundary" : state.buildings.toLocaleString("en-GB") + " buildings"}`
     : `${state.place} · ${(g.w / 1000).toFixed(1)} × ${(g.h / 1000).toFixed(1)} km · press Draw buildings`;
   const ready = path && !needsReload() && g.w <= MAX_DISTRICT_WIDTH * 1000;
-  updateShop(ready);
+  const issue = annotationIssue();
+  $("landmarkStatus").textContent = issue || (pickingLandmark ? "Click the building or spot on the artwork." : "");
+  updateShop(ready && !issue);
 }
 
+let pickingLandmark = false, landmarkGeneration = 0;
+function annotationIssue() {
+  if (!state.annotations.length) return "";
+  try { MA.validate(state.annotations); } catch(e) { return e.message; }
+  const g=currentWindow();
+  for(const a of state.annotations) {
+    const [x,y]=MA.offset(state.lat,state.lon,a.lat,a.lon);
+    if(!MA.inside(x,y,g))return a.label+" is outside the map. Widen the area or remove the landmark.";
+    if(a.style==="building" && state.boundary)return "Building highlights are available on town and street maps; choose a label on district maps.";
+    if(a.style==="building" && !needsReload() && !MA.buildingAt(state.rings,x,y))return a.label+": no building at this point. Pick a spot inside the building or choose a label.";
+  }
+  return "";
+}
+function showLandmarks(){
+  const list=$("landmarkList");list.replaceChildren();
+  state.annotations.forEach((a,i)=>{
+    const row=document.createElement("div");row.style.marginTop=".8rem";
+    const label=document.createElement("input");label.type="text";label.maxLength=40;label.value=a.label;label.setAttribute("aria-label","Landmark "+(i+1)+" label");
+    label.addEventListener("input",()=>{a.label=label.value;render();});
+    const select=(options,value,onchange,name)=>{
+      const s=document.createElement("select");s.setAttribute("aria-label",name);
+      options.forEach(([key,text])=>{const o=document.createElement("option");o.value=key;o.textContent=text;s.append(o);});
+      s.value=value;s.addEventListener("change",()=>{onchange(s.value);render();});return s;
+    };
+    const remove=document.createElement("button");remove.type="button";remove.textContent="Remove landmark";remove.addEventListener("click",()=>{state.annotations.splice(i,1);showLandmarks();render();});
+    row.append(label,select([["label","Label and pointer"],["building","Highlight building"],["heart","Heart marker"]],a.style,v=>a.style=v,"Landmark style"),
+      select([["auto","Auto placement"],["left","Label left"],["right","Label right"],["above","Label above"]],a.position,v=>a.position=v,"Label placement"),remove);
+    list.append(row);
+  });
+  $("landmarkPick").disabled=state.annotations.length>=MA.MAX;
+  $("landmarkSearch").disabled=state.annotations.length>=MA.MAX;
+}
+function addLandmark(lat,lon,label){
+  if(state.annotations.length>=MA.MAX)return;
+  try{
+    const a=MA.validate([{lat,lon,label:String(label||"Landmark").slice(0,40),style:"label",position:"auto"}])[0];
+    state.annotations.push(a);showLandmarks();render();
+  }catch(e){$("landmarkStatus").textContent=e.message;}
+}
+async function searchLandmarks(){
+  const query=$("landmarkQuery").value.trim(),box=$("landmarkResults");if(!query)return;
+  const generation=++landmarkGeneration;box.textContent="Searching…";
+  const centre={lat:state.lat,lon:state.lon},g=currentWindow(),sw=MA.inverse(centre.lat,centre.lon,-g.w/2,-g.h/2),ne=MA.inverse(centre.lat,centre.lon,g.w/2,g.h/2);
+  try{
+    const q=new URLSearchParams({format:"jsonv2",limit:"5",q:query,viewbox:[sw.lon,ne.lat,ne.lon,sw.lat].join(","),bounded:"1"});
+    const r=await fetch("https://nominatim.openstreetmap.org/search?"+q,{headers:{"Accept-Language":"en-GB"}});
+    if(!r.ok)throw Error("Landmark search unavailable");
+    const hits=await r.json();if(generation!==landmarkGeneration)return;
+    box.textContent=hits.length?"":"No matches inside this map. You can pick a spot instead.";
+    for(const h of hits){
+      const b=document.createElement("button");b.type="button";b.textContent=h.display_name;
+      b.addEventListener("click",()=>{addLandmark(+h.lat,+h.lon,h.name||h.display_name.split(",")[0]);box.textContent="";});box.append(b);
+    }
+  }catch(e){if(generation===landmarkGeneration)box.textContent="Search unavailable. Pick a spot on the map instead.";}
+}
+function setPicking(value){
+  pickingLandmark=value;$("landmarkPick").setAttribute("aria-pressed",String(value));$("preview").style.cursor=value?"crosshair":"";render();
+}
+function pickLandmark(e){
+  if(!pickingLandmark)return;
+  const [pw,ph]=paperMM(),m=layout(pw,ph,!!words().kicker).map,g=groundWindow(m),r=$("preview").getBoundingClientRect();
+  const x=(e.clientX-r.left)/r.width*pw,y=(e.clientY-r.top)/r.height*ph;
+  if(needsReload()||!path||x<m.x||x>m.x+m.w||y<m.y||y>m.y+m.h){$("landmarkStatus").textContent="Draw buildings and click inside the artwork.";return;}
+  const a=MA.inverse(state.lat,state.lon,(x-m.x-m.w/2)*g.w/m.w,-(y-m.y-m.h/2)*g.h/m.h);
+  setPicking(false);addLandmark(a.lat,a.lon,"Landmark");
+}
 function currentWindow() {
   const [pw, ph] = paperMM(), lay = layout(pw, ph, !!words().kicker);
   return groundWindow(lay.map);
@@ -682,7 +763,7 @@ async function chooseDistrict(code, name) {
   } catch(e) { if (generation === searchGeneration) $("results").textContent = e.message; }
 }
 function choose(lat, lon, name, widthKm, city, boundary = null) {
-  ++searchGeneration;
+  ++searchGeneration; ++landmarkGeneration; $("landmarkResults").textContent="";
   state.boundary = boundary;
   $("areaMode").value = boundary ? "district" : "place";
   $("q").placeholder = boundary ? "Search a UK council" : "Search a town, street or postcode";
@@ -774,6 +855,7 @@ function recipe() {
   return { v: 1, lat: state.lat, lon: state.lon, name: state.place, title: w.title, subtitle: w.subtitle,
            kicker: w.kicker, paper: $("paper").value, orient: $("orient").value,
            width_km: currentWindow().w / 1000, theme: state.theme,
+           annotations: MA.validate(state.annotations),
            ...(state.boundary ? { boundary: state.boundary.code, outline: $("boundaryOutline").checked, context: contextMode() } : {}) };
 }
 async function order() {
@@ -819,6 +901,10 @@ for (const group of ["Classic","Coloured ink","Multicolour","Seasonal"]) {
 }
 $("themeLabel").textContent=THEMES[state.theme].label;
 $("controls").addEventListener("submit", search);
+$("landmarkSearch").addEventListener("click",searchLandmarks);
+$("landmarkQuery").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();searchLandmarks();}});
+$("landmarkPick").addEventListener("click",()=>setPicking(!pickingLandmark));
+$("preview").addEventListener("click",pickLandmark);
 $("areaMode").addEventListener("change", () => {
   ++searchGeneration; $("results").textContent = "";
   $("q").placeholder = $("areaMode").value === "district" ? "Search a UK council" : "Search a town, street or postcode";
