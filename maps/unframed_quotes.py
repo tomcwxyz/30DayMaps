@@ -4,6 +4,7 @@ import csv
 import io
 import json
 import os
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
@@ -20,6 +21,14 @@ def request(url, key, payload=None, method=None):
         return json.load(response)
 
 
+def valid_cost(value):
+    try:
+        amount = Decimal(str(value))
+        return amount.is_finite() and amount >= 0
+    except InvalidOperation:
+        return False
+
+
 def report(shop, key, env, countries):
     base = "https://api.prodigi.com/v4.0" if env == "live" else "https://api.sandbox.prodigi.com/v4.0"
     out = io.StringIO()
@@ -27,9 +36,6 @@ def report(shop, key, env, countries):
     writer.writerow(["environment", "paper", "finish", "sku", "country", "currency", "item", "shipping",
                      "tax", "total", "fulfilment_country", "dimensions", "status"])
     variants = [(paper, "unframed", info["prodigi_sku"]) for paper, info in shop["sizes"].items()]
-    candidates = {paper: info["prodigi_sku"] for paper, info in shop["frames"]["sizes"].items()}
-    candidates.update({"pano75": "GLOBAL-CFP-10X30", "pano90": "GLOBAL-CFP-12X36"})
-    variants += [(paper, colour, sku) for paper, sku in candidates.items() for colour in shop["frames"]["colours"]]
     catalogue = {}
     for paper, finish, sku in variants:
         if sku not in catalogue:
@@ -41,26 +47,13 @@ def report(shop, key, env, countries):
                 catalogue[sku] = {"error": error.code}
         product = catalogue[sku]
         dimensions = json.dumps(product.get("productDimensions", {}), separators=(",", ":"))
-        colours = product.get("attributes", {}).get("color", [])
-        # Use catalogue's exact spelling for quote requests.
-        colour = next((c for c in colours if c.lower() == finish), None)
         for country in countries:
             currency = "GBP" if country == "GB" else "EUR"
             row = [env, paper, finish, sku, country, currency]
             if "error" in product or not product:
                 writer.writerow(row + [""] * 5 + [dimensions, "product lookup failed " + str(product.get("error", ""))])
                 continue
-            if finish != "unframed" and not colour:
-                writer.writerow(row + [""] * 5 + [dimensions, "colour not in catalogue"])
-                continue
-            matches = [v for v in product.get("variants", [])
-                       if country in v.get("shipsTo", []) and (not colour or v.get("attributes", {}).get("color") == colour)]
-            if product.get("variants") and not matches:
-                writer.writerow(row + [""] * 5 + [dimensions, "variant not available in destination"])
-                continue
             item = {"sku": sku, "copies": 1, "assets": [{"printArea": "default"}]}
-            if colour:
-                item["attributes"] = {"color": colour}
             try:
                 result = request(f"{base}/quotes", key, {
                     "shippingMethod": "standard", "destinationCountryCode": country,
@@ -74,7 +67,7 @@ def report(shop, key, env, countries):
                 costs = [summary.get(name, {}).get("amount", "") for name in ("items", "shipping", "totalTax", "totalCost")]
                 origins = ",".join(sorted({s.get("fulfillmentLocation", {}).get("countryCode", "") for s in quote.get("shipments", [])}))
                 local = bool(origins) and set(origins.split(",")) <= set(shop["eu"]["candidate_countries"] if country != "GB" else ["GB"])
-                verified = (result.get("outcome") == "Ok" and local and all(costs[i] != "" for i in (0, 1, 2, 3)) and all(summary.get(n, {}).get("currency") == currency for n in ("items", "shipping", "totalTax", "totalCost")))
+                verified = (result.get("outcome") in ("Ok", "Created") and local and all(valid_cost(cost) for cost in costs) and all(summary.get(n, {}).get("currency") == currency for n in ("items", "shipping", "totalTax", "totalCost")))
                 writer.writerow(row + costs + [origins, dimensions, "review: local quote" if verified else "hold: missing cost, currency or local origin"])
             except HTTPError as error:
                 if error.code in (401, 403):
