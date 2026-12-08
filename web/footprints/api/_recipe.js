@@ -6,6 +6,7 @@ const PAPERS = ["A4", "A3", "A2", "A1", "50x70", "square"];
 const THEMES = Object.keys(require("../lib/themes").themes);
 const LIMITS = { name: 60, title: 60, subtitle: 140, kicker: 40 };
 const MAX_JSON = 500;
+const MA = require("../lib/annotations");
 
 function cleanText(value, max) {
   if (value == null) return "";
@@ -41,6 +42,17 @@ function validateRecipe(input) {
     source: "osm",  // print what the customer saw: the web page uses OpenStreetMap
   };
   if (boundary) { r.boundary = boundary; r.outline = input.outline === true; if (input.context === true) r.context = true; }
+  const annotations = MA.validate(input.annotations);
+  if (annotations.length) {
+    r.annotation_count = annotations.length;
+    if(boundary && annotations.some(a=>a.style==="building"))throw Error("Building highlights are for town and street maps");
+    const [w,h] = ({A4:[210,297],A3:[297,420],A2:[420,594],A1:[594,841],"50x70":[500,700],square:[300,300]})[r.paper] || [0,0];
+    const [pw,ph] = r.orient==="landscape"?[h,w]:[w,h];
+    const margin=(boundary?.04:.055)*Math.min(pw,ph), pt=Math.min(pw,ph)*.13;
+    const head=(pt+pt*.42*2.2+(r.kicker?pt*.32*1.6:0))*25.4/72+margin*.6;
+    const g={w:r.width_km*1000,h:r.width_km*1000*(ph-2*margin-head-margin*.9*.6)/(pw-2*margin)};
+    for(const a of annotations)if(!MA.inside(...MA.offset(r.lat,r.lon,a.lat,a.lon),g))throw Error(a.label+" is outside the map");
+  }
   if (!r.title) throw new Error("Add a title");
   if (!PAPERS.includes(r.paper)) throw new Error("Unknown paper size");
   if (!THEMES.includes(r.theme)) throw new Error("Unknown colours");
@@ -48,4 +60,4 @@ function validateRecipe(input) {
   return r;
 }
 
-module.exports = { validateRecipe, PAPERS, THEMES, LIMITS, MAX_JSON };
+module.exports = { validateRecipe, validateAnnotations: MA.validate, PAPERS, THEMES, LIMITS, MAX_JSON };
