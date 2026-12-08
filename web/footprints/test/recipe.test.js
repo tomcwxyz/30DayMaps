@@ -101,3 +101,26 @@ test("seasonal gingerbread palettes remain selectable and checkout-safe",()=>{
     assert.ok(JSON.stringify(r).length<=500);
   }
 });
+
+test("landmarks keep WGS84 position, survive size changes and reject off-map or malformed designs",()=>{
+  const MA=require("../lib/annotations");
+  const a={lat:53.793,lon:-1.751,label:"City Hall",style:"building",position:"auto"};
+  const design={...good,lat:53.793,lon:-1.751,paper:"A1",orient:"portrait",theme:"gingerbread",annotations:[a]};
+  assert.equal(validateRecipe(design).annotation_count,1);
+  assert.equal(validateRecipe({...design,paper:"A3"}).annotation_count,1);
+  assert.throws(()=>validateRecipe({...design,annotations:[{...a,lat:55}]}),/outside/);
+  assert.throws(()=>validateRecipe({...design,annotations:[a,a,a,a]}),/three/);
+  assert.throws(()=>MA.validate([{...a,lat:null}]),/location/);
+  assert.throws(()=>MA.validate([{...a,label:" "}]),/characters/);
+  const p=MA.inverse(53.793,-1.751,120,-90);
+  const [x,y]=MA.offset(53.793,-1.751,p.lat,p.lon);
+  assert.ok(Math.abs(x-120)<1e-6 && Math.abs(y+90)<1e-6);
+});
+test("building selection respects courtyard holes and chooses the smallest containing footprint",()=>{
+  const MA=require("../lib/annotations");
+  const outer=[[0,0],[10,0],[10,10],[0,10],[0,0]];
+  const hole=[[3,3],[3,7],[7,7],[7,3],[3,3]];
+  const small=[[0,0],[2,0],[2,2],[0,2],[0,0]];
+  assert.equal(MA.buildingAt([outer,hole],5,5),null);
+  assert.deepEqual(MA.buildingAt([outer,hole,small],1,1),[small]);
+});
