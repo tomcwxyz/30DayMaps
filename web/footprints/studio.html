@@ -6,6 +6,7 @@
 <meta name="robots" content="noindex">
 <title>Footprints Studio — art made of place</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <link rel="stylesheet" href="studio.css">
 <script src="lib/footprints-data.js" defer></script>
 <script src="lib/themes.js" defer></script>
@@ -13,7 +14,7 @@
 <script src="lib/studio-app.js" defer></script>
 </head>
 <body>
-<header class="mast"><a href="./">FOOTPRINTS</a><span> / STUDIO</span><span class="edition">EXPERIMENTAL · 01</span></header>
+<header class="mast"><nav aria-label="Our print collections"><a href="./">Footprints</a><a href="studio.html" aria-current="page">Studio</a><a href="https://peaks.tomcw.xyz/">Peaks</a></nav><span class="edition">ART MADE OF PLACE</span></header>
 <main>
 <section class="intro">
 <div><p class="eyebrow">A different way of seeing a place</p><h1>Art made of place.</h1><p>Take the real buildings of somewhere that matters to you. Remove their streets, rearrange their shapes, and make something entirely new.</p></div>
@@ -25,9 +26,9 @@
 <h2><span>01</span> The place</h2>
 <form id="search"><label for="query">Find a town, village or street</label><div class="search"><input id="query" type="search" placeholder="e.g. Bradford City Centre" required><button>Find</button></div></form>
 <div id="results" aria-live="polite"></div>
-<div class="presets"><button type="button" data-city="barcelona">Barcelona</button><button type="button" data-place="Bradford, West Yorkshire, UK">Bradford</button><button type="button" data-place="Newcastle upon Tyne, UK">Newcastle</button><button type="button" data-place="Middleton-in-Teesdale, UK">A village</button></div>
+<label for="cities">Or choose a ready-made city</label><div id="cities" class="gallery" aria-label="City templates"></div><div class="presets"><button type="button" data-place="Bradford, West Yorkshire, UK">Bradford</button><button type="button" data-place="Middleton-in-Teesdale, UK">A village</button></div>
 <p id="place" class="current">No place selected</p>
-<label for="extent">Source area <output id="extentValue">2 km</output></label><input type="range" id="extent" min=".5" max="10" step=".5" value="2">
+<label for="extent">Source area <output id="extentValue">2 km</output></label><input type="range" id="extent" min=".5" max="20" step=".5" value="2">
 <button id="load" class="primary" disabled>Collect buildings</button>
 <p id="status" role="status" aria-live="polite">Choose a place to begin.</p>
 </section>
@@ -48,8 +49,9 @@
 <section>
 <h2><span>04</span> Take it with you</h2>
 <label for="paper">Print size</label><select id="paper"><option>A3</option><option>A2</option><option>A1</option></select>
-<button id="download" class="primary" disabled>Download vector artwork (SVG)</button>
-<p class="small">A scalable artwork for experimentation. Studio does not take orders or payments yet.</p>
+<div class="giving">£1 from each print goes to <a href="https://homeless.org.uk/">Homeless Link</a>.</div>
+<div id="order-options"><label class="product"><input type="radio" name="product" value="print" checked><span>Printed artwork <strong id="print-price">—</strong></span></label><label class="product"><input type="radio" name="product" value="digital"><span>Digital PNG + vector PDF <strong id="digital-price">—</strong></span></label><p id="delivery" class="small"></p><button id="order" class="primary" disabled>Order artwork</button><p id="order-status" role="status" class="small">Checking availability…</p></div>
+<button id="download" disabled>Save a small preview</button>
 </section>
 </aside>
 <section class="stage" aria-label="Artwork preview">
@@ -60,5 +62,5 @@
 </section>
 </div>
 </main>
-<footer>Footprints Studio · An experiment in art and geography · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · OpenMapTiles · OpenFreeMap</footer>
+<footer><div class="family"><a href="./"><strong>Footprints</strong> · Every building, nothing else →</a><a href="https://peaks.tomcw.xyz/"><strong>Peaks</strong> · Mountains and meaningful routes →</a></div>Footprints Studio · Art made of place · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · OpenMapTiles · OpenFreeMap</footer>
 </body></html>
