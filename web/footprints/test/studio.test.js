@@ -37,3 +37,31 @@ test("SVG artwork has physical dimensions, preserves courtyard holes and escapes
     assert.match(a.svg,/OpenStreetMap/);
   }
 });
+
+test("largest selection ranks all candidates by true footprint area before applying count",()=>{
+  const {shapes}=S.collect(rings,{width:1000});
+  const ranked=shapes.slice().sort((a,b)=>b.area-a.area);
+  assert.deepEqual(S.select(shapes,2,1),ranked.slice(0,2));
+  assert.deepEqual(S.select(shapes,2,99),ranked.slice(0,2));
+  assert.deepEqual(S.select(shapes,2,1,"balanced").slice(0,1),ranked.slice(0,1));
+  assert.equal(S.select(shapes,2,1,"random").length,2);
+  assert.deepEqual(S.compose(shapes,{count:2}).items.map(i=>i.shape.area).sort((a,b)=>b-a),ranked.slice(0,2).map(s=>s.area));
+});
+test("Barcelona prepared city: select top 200 full footprints across a 6 km square",()=>{
+  const fs=require("node:fs"), zlib=require("node:zlib"), path=require("node:path");
+  const FD=require("../lib/footprints-data");
+  const city=JSON.parse(fs.readFileSync(path.join(__dirname,"../cities/index.json"),"utf8")).cities.find(c=>c.slug==="barcelona");
+  const data=FD.decodePack(zlib.gunzipSync(fs.readFileSync(path.join(__dirname,"../cities/barcelona.fpk.gz"))));
+  const {shapes,excluded}=S.collect(data.rings,{width:6000,height:6000,lat:city.lat,lon:city.lon,tileZoom:FD.TILE_Z});
+  assert.ok(shapes.length>200);
+  const top=S.select(shapes,200,1),random=S.select(shapes,200,1,"random");
+  const total=ss=>ss.reduce((a,s)=>a+s.area,0);
+  assert.equal(top.length,200);
+  assert.ok(total(top)>total(random));
+  assert.ok(top.every((s,i)=>i===0||s.area<=top[i-1].area));
+  const unchosen=shapes.filter(s=>!top.includes(s));
+  assert.ok(unchosen.every(s=>s.area<=top[199].area));
+  const result=S.svg(shapes,{theme:themes.garden,title:"Barcelona",mode:"collection",count:200,selection:"largest"});
+  assert.equal(result.shown,200);
+  console.log("Barcelona actual pack: "+JSON.stringify({complete:shapes.length,excluded,largestM2:Math.round(top[0].area),cutoffM2:Math.round(top[199].area),topMeanM2:Math.round(total(top)/200),randomMeanM2:Math.round(total(random)/200)}));
+});
