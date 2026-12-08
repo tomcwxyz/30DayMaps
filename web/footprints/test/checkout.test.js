@@ -87,3 +87,15 @@ test("landmarks travel in separate Stripe metadata without changing the price",a
   assert.deepStrictEqual(JSON.parse(sent[0]["metadata[annotations]"]),annotations);
   assert.equal(sent[0]["line_items[0][price_data][unit_amount]"],"500");
 });
+test("three coloured landmarks survive Stripe's individual metadata value limit",async()=>{
+  writeShop();const sent=stripe(),r=res();
+  const annotations=Array.from({length:3},()=>({lat:recipe.lat,lon:recipe.lon,label:'"'.repeat(40),style:"building",position:"above",text_colour:"#A52736",icon_colour:"#234B37"}));
+  await checkout({method:"POST",body:{recipe:{...recipe,theme:"christmas",annotations},product:"digital"},headers:{}},r);
+  assert.equal(r.statusCode,200);
+  assert.equal(JSON.parse(sent[0]["metadata[recipe]"]).annotation_count,3);
+  for(let i=0;i<3;i++){
+    const value=sent[0]["metadata[annotation_"+i+"]"];
+    assert.ok(value.length<=500);
+    assert.deepStrictEqual(JSON.parse(value),annotations[i]);
+  }
+});
