@@ -179,12 +179,20 @@ def test_palette_parity_and_context_recipe():
     js = (Path(__file__).resolve().parents[1] / "web/footprints/lib/themes.js").read_text()
     browser = json.loads(js.split("const themes = ", 1)[1].split(";\n", 1)[0])
     assert browser == PALETTES
-    assert len(PALETTES) == 20
+    assert len(PALETTES) == 22
     assert [band(i) for i in (74,75,249,250)] == [0,1,1,2]
     spec = prints.spec_from_recipe({"v":1,"lat":53.85,"lon":-1.88,
         "name":"Bradford","title":"Bradford District","paper":"A1","width_km":32,
         "theme":"dusk","boundary":"E08000032","context":True})
     assert spec.context and spec.theme == "dusk"
+    assert PALETTES["gingerbread"]["bands"] == ["#C99157", "#B77943", "#8D512D"]
+    assert PALETTES["icing"]["ink"] == "#FFFCF5"
+    for theme in ("gingerbread", "icing"):
+        seasonal = prints.spec_from_recipe({"v":1,"lat":53.85,"lon":-1.88,
+            "name":"Bradford","title":"Bradford","paper":"A3","width_km":4,
+            "theme":theme})
+        assert seasonal.theme == theme
+        assert PALETTES[theme]["group"] == "Seasonal"
 
 
 def test_context_multicolour_render(tmp_path, monkeypatch):
