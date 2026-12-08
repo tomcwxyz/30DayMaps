@@ -120,3 +120,104 @@ def test_bad_recipes_are_refused(change):
             "kicker": "", "paper": "A3", "orient": "portrait", "width_km": 4, "theme": "paper"}
     with pytest.raises(ValueError):
         prints.spec_from_recipe({**base, **change})
+
+def test_district_recipe_preserves_boundary_and_extended_width():
+    recipe = {"v": 1, "lat": 53.85, "lon": -1.88, "name": "Bradford District",
+              "title": "Bradford District", "paper": "A1", "orient": "landscape",
+              "width_km": 35, "theme": "blue", "boundary": "E08000032", "outline": True}
+    spec = prints.spec_from_recipe(recipe)
+    assert spec.boundary == "E08000032" and spec.outline
+    assert spec.width_km == 35 and spec.source == "osm"
+    with pytest.raises(ValueError):
+        prints.spec_from_recipe({**recipe, "boundary": "bad"})
+    with pytest.raises(ValueError):
+        prints.spec_from_recipe({**recipe, "boundary": None})
+    with pytest.raises(ValueError):
+        prints.spec_from_recipe({**recipe, "width_km": 46})
+
+
+def test_district_make_clips_buildings_before_render(tmp_path, monkeypatch):
+    from pyproj import Transformer
+    cx, cy = Transformer.from_crs(4326, 3857, always_xy=True).transform(-1.88, 53.85)
+    boundary = gpd.GeoSeries([box(cx-1000, cy-1000, cx+1000, cy+1000)], crs=3857)
+    buildings = gpd.GeoDataFrame(geometry=[
+        box(cx-20,cy-20,cx+20,cy+20),
+        box(cx+990,cy,cx+1010,cy+20),
+        box(cx+2000,cy,cx+2020,cy+20),
+    ], crs=3857)
+    monkeypatch.setattr(prints.admin_boundaries, "fetch", lambda code, crs: boundary)
+    monkeypatch.setattr(prints, "osm_buildings", lambda bounds, crs, **kwargs: buildings)
+    def check_draw(spec, visible, bounds, source, filename, **kwargs):
+        assert len(visible) == 2
+        assert visible.geometry.area.sum() == pytest.approx(1800)
+        assert kwargs["boundary"].equals(boundary)
+        filename.parent.mkdir(parents=True, exist_ok=True)
+        return filename
+    monkeypatch.setattr(prints, "draw", check_draw)
+    spec = prints.Spec(name="District", title="District", lat=53.85, lon=-1.88,
+                       source="osm", boundary="E08000032", width_km=9, formats=["web"])
+    assert prints.make(spec, tmp_path)["buildings"] == 2
+
+def test_district_tiles_skip_large_empty_rectangle():
+    from maps import osm_tiles
+    from shapely.geometry import Polygon
+    from pyproj import Transformer
+    cx, cy = Transformer.from_crs(4326, 3857, always_xy=True).transform(-1.88, 53.85)
+    ring = Polygon([(cx-30000, cy-30000), (cx+30000,cy+30000),
+                    (cx+30000,cy+32000), (cx-30000,cy-28000)])
+    boundary = gpd.GeoSeries([ring], crs=3857)
+    xs, ys = osm_tiles.tile_range(*boundary.to_crs(4326).total_bounds)
+    assert len(xs)*len(ys) > osm_tiles.MAX_TILES
+    tiles = osm_tiles.district_tiles(boundary)
+    assert 0 < len(tiles) < 200
+    assert len(tiles) == len(set(tiles))
+
+def test_palette_parity_and_context_recipe():
+    import json
+    from pathlib import Path
+    from maps.footprint_themes import PALETTES, band
+    js = (Path(__file__).resolve().parents[1] / "web/footprints/lib/themes.js").read_text()
+    browser = json.loads(js.split("const themes = ", 1)[1].split(";\n", 1)[0])
+    assert browser == PALETTES
+    assert len(PALETTES) == 22
+    assert [band(i) for i in (74,75,249,250)] == [0,1,1,2]
+    spec = prints.spec_from_recipe({"v":1,"lat":53.85,"lon":-1.88,
+        "name":"Bradford","title":"Bradford District","paper":"A1","width_km":32,
+        "theme":"dusk","boundary":"E08000032","context":True})
+    assert spec.context and spec.theme == "dusk"
+    assert PALETTES["gingerbread"]["bands"] == ["#C99157", "#B77943", "#8D512D"]
+    assert PALETTES["icing"]["ink"] == "#FFFCF5"
+    for theme in ("gingerbread", "icing"):
+        seasonal = prints.spec_from_recipe({"v":1,"lat":53.85,"lon":-1.88,
+            "name":"Bradford","title":"Bradford","paper":"A3","width_km":4,
+            "theme":theme})
+        assert seasonal.theme == theme
+        assert PALETTES[theme]["group"] == "Seasonal"
+
+
+def test_context_multicolour_render(tmp_path, monkeypatch):
+    from pyproj import Transformer
+    cx, cy = Transformer.from_crs(4326,3857,always_xy=True).transform(-1.88,53.85)
+    boundary = gpd.GeoSeries([box(cx-1000,cy-1000,cx+1000,cy+1000)],crs=3857)
+    all_buildings = gpd.GeoDataFrame(geometry=[
+        box(cx-10,cy-10,cx,cy),
+        box(cx+20,cy+20,cx+80,cy+80),
+        box(cx+2000,cy,cx+2020,cy+20)],crs=3857)
+    monkeypatch.setattr(prints.admin_boundaries,"fetch",lambda code,crs: boundary)
+    def load(bounds,crs,**kwargs):
+        assert kwargs["context"] is True
+        return all_buildings
+    monkeypatch.setattr(prints,"osm_buildings",load)
+    original_draw=prints.draw
+    def check_draw(spec, visible, bounds, source, filename, **kwargs):
+        assert len(visible)==2
+        assert set(visible.colour_band)=={0,2}
+        assert len(kwargs["context_buildings"])==3
+        return original_draw(spec,visible,bounds,source,filename,**kwargs)
+    monkeypatch.setattr(prints,"draw",check_draw)
+    spec=prints.Spec(name="Context",title="Context",lat=53.85,lon=-1.88,source="osm",
+        boundary="E08000032",context=True,outline=True,theme="dusk",paper="A4",
+        width_km=9,formats=["web","pdf"],dpi=80)
+    result=prints.make(spec,tmp_path)
+    assert result["buildings"]==2
+    assert all(__import__("pathlib").Path(p).stat().st_size>0 for p in result["files"])

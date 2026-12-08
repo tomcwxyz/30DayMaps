@@ -21,6 +21,7 @@
 
   const TILEJSON = "https://tiles.openfreemap.org/planet";
   const TILE_Z = 14, PARALLEL = 4, OVERLAP = 1, MAX_TILES = 600;
+  const MAX_DISTRICT_TILES = 1200, MAX_CONTEXT_TILES = 1600;
   const EARTH = 2 * Math.PI * 6378137, R = 6378137;
   const UNIT = 0.2;  // metres per pack unit
   const CREDIT = "Data from OpenStreetMap (openstreetmap.org/copyright) · © OpenMapTiles · OpenFreeMap";
@@ -119,6 +120,35 @@
     return [x, y];
   }
 
+  // A district's print may contain a large blank rectangle around the boundary.
+  // Work in fractional tile coordinates and request only tiles touching a ring's
+  // filled area. Including hole rings conservatively is safe (canvas clips holes).
+  function districtTiles(lat, lon, rings) {
+    const n = 2 ** TILE_Z, k = Math.cos(lat * Math.PI / 180);
+    const unit = EARTH / n * k;
+    const cx = (lon + 180) / 360 * n;
+    const cy = (1 - Math.asinh(Math.tan(lat * Math.PI / 180)) / Math.PI) / 2 * n;
+    const found = new Map(), pad = 0.001;
+    for (const r of rings) {
+      const points = r.map(([x,y]) => [cx + x/unit, cy - y/unit]);
+      let minX=Infinity, minY=Infinity, maxX=-Infinity, maxY=-Infinity;
+      for (const [x,y] of points) {
+        minX=Math.min(minX,x); maxX=Math.max(maxX,x);
+        minY=Math.min(minY,y); maxY=Math.max(maxY,y);
+      }
+      for (let x=Math.max(0,Math.floor(minX-pad)); x<=Math.min(n-1,Math.floor(maxX+pad)); x++)
+        for (let y=Math.max(0,Math.floor(minY-pad)); y<=Math.min(n-1,Math.floor(maxY+pad)); y++) {
+          const key = x + "/" + y;
+          if (found.has(key)) continue;
+          if (clipRing(points, x-pad, x+1+pad, y-pad, y+1+pad)) {
+            found.set(key,[x,y]);
+            if (found.size > MAX_DISTRICT_TILES) throw new Error("This district needs more than 1,200 detailed map tiles");
+          }
+        }
+    }
+    return [...found.values()];
+  }
+
   // ---- Loading buildings from tiles ------------------------------------------------
   async function tileTemplate(fetchFn, headers) {
     const r = await fetchFn(TILEJSON, { headers });
@@ -154,14 +184,17 @@
     const fetchFn = opts.fetch || fetch, headers = opts.headers || {};
     const template = opts.template || cachedTemplate || (cachedTemplate = await tileTemplate(fetchFn, headers));
     const { x0, x1, y0, y1 } = tileRange(boxAround(lat, lon, w * 1.02, h * 1.02));
-    const tiles = [];
-    for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) tiles.push([x, y]);
-    if (tiles.length > MAX_TILES) throw new Error("that area is too big; choose a smaller width");
+    const tiles = opts.boundaryRings && !opts.context ? districtTiles(lat, lon, opts.boundaryRings) : [];
+    if (!opts.boundaryRings || opts.context) {
+      for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) tiles.push([x, y]);
+      if (tiles.length > (opts.context && opts.boundaryRings ? MAX_CONTEXT_TILES : MAX_TILES)) throw new Error(opts.context ? "Surrounding area is too large; choose district buildings only" : "that area is too big; choose a smaller width");
+    }
     const k = Math.cos(lat * Math.PI / 180);
     const X0 = lon / 360 * EARTH, Y0 = R * Math.asinh(Math.tan(lat * Math.PI / 180));
     const rings = []; let buildings = 0, done = 0, next = 0;
     async function worker() {
       while (next < tiles.length) {
+        if (opts.isCurrent && !opts.isCurrent()) return;
         const [tx, ty] = tiles[next++];
         const data = await fetchTile(fetchFn, template.replace("{z}", TILE_Z).replace("{x}", tx).replace("{y}", ty), headers);
         if (data.length) {
@@ -239,5 +272,5 @@
 
   return { TILEJSON, TILE_Z, OVERLAP, MAX_TILES, EARTH, UNIT, CREDIT,
            decodeBuildingRings, clipRing, boxAround, tileRange, offsetMetres,
-           buildFromTiles, encodePack, decodePack, isGzip };
+           districtTiles, MAX_DISTRICT_TILES, buildFromTiles, encodePack, decodePack, isGzip };
 });

@@ -25,3 +25,79 @@ test("worst case still fits Stripe's 500 character metadata", () => {
   const r = validateRecipe({ ...good, name: "n".repeat(60), title: "t".repeat(60), subtitle: "s".repeat(140), kicker: "k".repeat(40) });
   assert.ok(JSON.stringify(r).length <= 500);
 });
+
+test("district orders preserve official code, outline and wider map extent", () => {
+  const r = validateRecipe({...good, name: "Bradford District", paper: "A1", boundary: "E08000032", width_km: 34.5, outline: true});
+  assert.equal(r.boundary, "E08000032"); assert.equal(r.width_km, 34.5); assert.equal(r.outline, true);
+  assert.throws(() => validateRecipe({...good, boundary: "invalid", width_km: 30}));
+  assert.throws(() => validateRecipe({...good, boundary: "E08000032", width_km: 46}));
+});
+test("district fitting retains every polygon and scales for portrait or landscape", () => {
+  const B = require("../lib/boundaries");
+  const D = require("../lib/footprints-data");
+  const geometry = {type:"MultiPolygon",coordinates:[[[[-2,53.8],[-1.8,53.8],[-1.8,53.9],[-2,53.9],[-2,53.8]]],[[[-1.75,53.9],[-1.74,53.9],[-1.74,53.91],[-1.75,53.9]]]]};
+  const c = B.centre(geometry), rings = B.rings(geometry,c.lat,c.lon,D.offsetMetres);
+  assert.equal(rings.length,2);
+  for (const aspect of [.6,1.3]) {
+    const w = B.fitWidth(rings,aspect)*1000;
+    for (const ring of rings) for (const [x,y] of ring) {
+      assert.ok(Math.abs(x)<w/2); assert.ok(Math.abs(y)<w*aspect/2);
+    }
+  }
+});
+
+test("district tiles skip empty space even when the print rectangle exceeds the city limit", async () => {
+  const D = require("../lib/footprints-data");
+  const lat = 53.85, lon = -1.88;
+  const ring = [[-18000,-18000],[18000,18000],[18000,19000],[-18000,-17000],[-18000,-18000]];
+  const range = D.tileRange(D.boxAround(lat, lon, 42000, 42000));
+  assert.ok((range.x1-range.x0+1)*(range.y1-range.y0+1) > D.MAX_TILES);
+  const tiles = D.districtTiles(lat,lon,[ring]);
+  assert.ok(tiles.length > 0 && tiles.length < 200);
+  assert.equal(new Set(tiles.map(t=>t.join("/"))).size,tiles.length);
+  let requests=0;
+  const result = await D.buildFromTiles(lat,lon,42000,42000,{
+    boundaryRings:[ring], template:"https://example.invalid/{z}/{x}/{y}",
+    fetch:async()=>{requests++;return {status:404};}
+  });
+  assert.equal(requests,tiles.length);
+  assert.equal(result.rings.length,0);
+  await assert.rejects(D.buildFromTiles(lat,lon,42000,42000,{
+    template:"https://example.invalid/{z}/{x}/{y}",fetch:async()=>{throw Error("must not fetch");}
+  }),/area is too big/);
+});
+
+test("new colours and context survive checkout, older recipes stay clipped",()=>{
+  const T = require("../lib/themes");
+  assert.equal(Object.keys(T.themes).length,22);
+  assert.deepStrictEqual([T.band(74),T.band(75),T.band(249),T.band(250)],[0,1,1,2]);
+  for(const theme of Object.keys(T.themes)){
+    const r=validateRecipe({...good,theme,boundary:"E08000032",context:true,outline:true,width_km:32});
+    assert.equal(r.theme,theme); assert.equal(r.context,true);
+  }
+  assert.ok(!("context" in validateRecipe({...good,context:true})));
+  assert.ok(!("context" in validateRecipe({...good,boundary:"E08000032"})));
+});
+test("district context requests surrounding full-resolution tiles beyond the old limit",async()=>{
+  const D=require("../lib/footprints-data");
+  const lat=53.85,lon=-1.88,ring=[[-1000,-1000],[1000,-1000],[1000,1000],[-1000,1000],[-1000,-1000]];
+  let requests=0;
+  await D.buildFromTiles(lat,lon,40000,40000,{
+    boundaryRings:[ring],context:true,template:"https://example.invalid/{z}/{x}/{y}",
+    fetch:async()=>{requests++;return {status:404};}
+  });
+  assert.ok(requests>600 && requests<=1600);
+});
+
+test("seasonal gingerbread palettes remain selectable and checkout-safe",()=>{
+  const {themes}=require("../lib/themes");
+  assert.deepStrictEqual(themes.gingerbread.bands,["#C99157","#B77943","#8D512D"]);
+  assert.equal(themes.icing.bg,"#8D512D");
+  assert.equal(themes.icing.ink,"#FFFCF5");
+  for(const theme of ["gingerbread","icing"]){
+    assert.equal(themes[theme].group,"Seasonal");
+    const r=validateRecipe({...good,theme,name:"n".repeat(60),title:"t".repeat(60),subtitle:"s".repeat(140),kicker:"k".repeat(40)});
+    assert.equal(r.theme,theme);
+    assert.ok(JSON.stringify(r).length<=500);
+  }
+});
