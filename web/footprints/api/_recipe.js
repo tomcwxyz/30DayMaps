@@ -48,7 +48,7 @@ function validateRecipe(input) {
     if(boundary && annotations.some(a=>a.style==="building"))throw Error("Building highlights are for town and street maps");
     const [w,h] = ({A4:[210,297],A3:[297,420],A2:[420,594],A1:[594,841],"50x70":[500,700],square:[300,300]})[r.paper] || [0,0];
     const [pw,ph] = r.orient==="landscape"?[h,w]:[w,h];
-    const margin=(boundary?.04:.055)*Math.min(pw,ph), pt=Math.min(pw,ph)*.13;
+    const margin=(boundary ? .04 : .055)*Math.min(pw,ph), pt=Math.min(pw,ph)*.13;
     const head=(pt+pt*.42*2.2+(r.kicker?pt*.32*1.6:0))*25.4/72+margin*.6;
     const g={w:r.width_km*1000,h:r.width_km*1000*(ph-2*margin-head-margin*.9*.6)/(pw-2*margin)};
     for(const a of annotations)if(!MA.inside(...MA.offset(r.lat,r.lon,a.lat,a.lon),g))throw Error(a.label+" is outside the map");
