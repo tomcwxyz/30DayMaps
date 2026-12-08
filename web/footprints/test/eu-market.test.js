@@ -6,7 +6,7 @@ const { makeCheckout } = require("../../shop/checkout");
 const cfg = {
   currency:"gbp", countries:["GB"], sizes:{A4:{price:2200,label:"A4",prodigi_sku:"GLOBAL-FAP-A4"}, A3:{price:2600,label:"A3",prodigi_sku:"GLOBAL-FAP-A3"}},
   shipping:{label:"Free UK delivery",price:0}, digital:{price:500},
-  eu:{enabled:true,countries:["FR","DE"],prices:{A4:2900},shipping:{label:"EU delivery",price:400}}
+  eu:{enabled:true,countries:["FR","DE"],prices_by_country:{FR:{A4:2900},DE:{A4:3600,A3:3900}},shipping:{label:"EU delivery",price:400}}
 };
 const env = {STRIPE_SECRET_KEY:"test"};
 test("EU is opt-in and only configured sizes and destinations are sold",()=>{
@@ -17,6 +17,9 @@ test("EU is opt-in and only configured sizes and destinations are sold",()=>{
   assert.equal(printMarket(s,"GB").sizes.A4.price,2200);
   assert.equal(printMarket(s,"FR").sizes.A4.price,2900);
   assert.equal(printMarket(s,"FR").sizes.A3,undefined);
+  assert.equal(printMarket(s,"DE").sizes.A4.price,3600);
+  assert.equal(printMarket(s,"DE").sizes.A3.price,3900);
+  assert.equal(shopFrom({...cfg,eu:{...cfg.eu,prices_by_country:{}}},env).eu,null);
   assert.equal(printMarket(s,"FR").currency,"eur");
   assert.deepEqual(printMarket(s,"FR").countries,["FR"]);
   assert.equal(printMarket(s,"ES"),null);
