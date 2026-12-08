@@ -50,8 +50,8 @@ def draw(ax, annotations, buildings, bounds, map_w, map_h, title_pt, ink, bg):
             matches = buildings.loc[buildings.geometry.covers(p)]
             if matches.empty:
                 raise ValueError(f"No building at landmark: {a['label']}")
-            smallest = matches.geometry.area.idxmin()
-            matches.loc[[smallest]].plot(ax=ax, facecolor=bg, edgecolor=ink, linewidth=fpt*.22, zorder=5)
+            smallest = int(matches.geometry.area.to_numpy().argmin())
+            matches.iloc[[smallest]].plot(ax=ax, facecolor=bg, edgecolor=ink, linewidth=fpt*.22, zorder=5)
         mx, my = (x-xmin)/(xmax-xmin)*map_w, (ymax-y)/(ymax-ymin)*map_h
         w = min(map_w-2*pad, len(a["label"])*f*.7+2*pad)
         direction = a["position"] if a["position"] != "auto" else ("right" if mx < map_w/2 else "left")
