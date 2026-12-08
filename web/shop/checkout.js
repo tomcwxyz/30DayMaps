@@ -49,7 +49,7 @@ function makeCheckout(site) {
     const tag = site.shop ? { shop: site.shop } : {};
     const common = {
       mode: "payment",
-      cancel_url: `${siteUrl}/`,
+      cancel_url: `${siteUrl}${site.cancelPath || "/"}`,
       phone_number_collection: { enabled: false },
       metadata: { recipe: recipeJson, product, place: o.place, paper: o.paper, ...tag, ...(o.sessionMetadata || {}) },
       payment_intent_data: { metadata: { recipe: recipeJson, product, ...tag } },
