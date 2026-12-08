@@ -22,5 +22,17 @@
         }
       ]
     }
+  ],
+  "rewrites": [
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "footprints.studio.tomcw.xyz"
+        }
+      ],
+      "destination": "/studio.html"
+    }
   ]
 }
