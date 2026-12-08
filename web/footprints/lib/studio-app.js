@@ -1,7 +1,7 @@
 /* Studio browser controller: shared city catalogue, artwork and checkout. */
 (function(){
   "use strict";
-  const FD=window.FootprintsData,T=window.FootprintsThemes.themes,S=window.FootprintsStudio;
+  const FD=window.FootprintsData,T=window.FootprintsThemes.themes,S=window.FootprintsStudio,P=window.StudioPresets;
   const $=id=>document.getElementById(id);
   const state={place:null,collection:null,seed:1,mode:"collection",artwork:null,generation:0,searchGeneration:0,shop:null,busy:false,cityIndex:null};
   const descriptions={collection:"Smallest to largest, like specimens.",constellation:"A spiral of real buildings.",pattern:"Repeated motifs from the local architecture.",heart:"A meaningful silhouette, filled with place.",fingerprint:"Shape proportions and compactness, sorted."};
@@ -51,9 +51,13 @@
       if(!city)throw Error("Prepared city unavailable");
       state.generation++;
       state.place={lat:city.lat,lon:city.lon,name:city.title,city};
-      $("query").value=city.name;$("title").value=city.title;$("place").textContent=city.name+" · prepared city area";
-      $("results").replaceChildren();$("extent").value=city.width_km;$("selection").value="largest";
-      $("count").value="200";$("theme").value="garden";state.collection=null;updateCitySelection();render();load();
+      const preset=P.forCity(city);
+      $("query").value=city.name;$("title").value=preset.title;$("place").textContent=city.name+" · prepared city area";
+      $("results").replaceChildren();$("extent").value=preset.width_km;$("selection").value=preset.selection;
+      $("count").value=preset.count;$("theme").value=preset.theme;$("scale").value=preset.scale;
+      $("paper").value=preset.paper;$("subtitle").value=preset.subtitle;state.seed=preset.seed;state.mode=preset.mode;
+      document.querySelectorAll("[data-mode]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.mode===state.mode)));
+      state.collection=null;updateCitySelection();render();load();
     }catch(e){if(n===state.searchGeneration)$("status").textContent=e.message;}
   }
   async function getCities(){
@@ -68,8 +72,10 @@
       const cities=await getCities();
       for(const city of cities){
         const b=document.createElement("button");b.type="button";b.dataset.city=city.slug;b.setAttribute("aria-pressed","false");
-        const img=document.createElement("img");img.src="cities/"+city.slug+".jpg";img.alt="";img.loading="lazy";
-        const name=document.createElement("span");name.textContent=city.name;b.append(img,name);b.addEventListener("click",()=>selectCity(city.slug));$("cities").append(b);
+        const preset=P.forCity(city);
+        const img=document.createElement("img");img.src="api/studio-thumbnail?city="+encodeURIComponent(city.slug);img.alt=city.name+" — "+S.MODENAME[preset.mode];img.loading="lazy";img.decoding="async";
+        img.addEventListener("error",()=>{const unavailable=document.createElement("span");unavailable.className="thumbnail-unavailable";unavailable.textContent="Preview unavailable";img.replaceWith(unavailable);},{once:true});
+        const name=document.createElement("span");name.textContent=city.name;const style=document.createElement("small");style.textContent=S.MODENAME[preset.mode];name.append(style);b.append(img,name);b.addEventListener("click",()=>selectCity(city.slug));$("cities").append(b);
       }
       updateCitySelection();
     }catch(e){$("cities").textContent="City templates unavailable. You can still search for any place.";}
