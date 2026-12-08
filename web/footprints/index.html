@@ -745,7 +745,7 @@ function setupDelivery(c) {
   choices.parentElement.insertBefore(label, choices);
   function change() {
     deliveryCountry = select.value;
-    const market = c.eu.countries.includes(deliveryCountry) ? c.eu : c;
+    const market = c.eu.markets[deliveryCountry] || c;
     shop = { ...c, ...market, digital: c.digital };
     render();
   }
