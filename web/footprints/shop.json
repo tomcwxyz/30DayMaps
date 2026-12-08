@@ -1,19 +1,310 @@
 {
   "_help": "Prices are in pence. A size with price null is not for sale. Set your own prices from your print company's base cost plus postage plus margin. prodigi_sku is the Prodigi product code for that size, from the Prodigi product catalogue; every size you sell needs one. digital is the emailed high-resolution file, sold for any size; set its price to null to stop selling it.",
   "currency": "gbp",
-  "countries": ["GB"],
-  "sizes": {
-    "A4": {"label": "A4 print, unframed, matte art paper", "price": 2200, "prodigi_sku": "GLOBAL-FAP-A4"},
-    "A3": {"label": "A3 print, unframed, matte art paper", "price": 2600, "prodigi_sku": "GLOBAL-FAP-A3"},
-    "A2": {"label": "A2 print, unframed, matte art paper", "price": 3000, "prodigi_sku": "GLOBAL-FAP-A2"},
-    "A1": {"label": "A1 print, unframed, matte art paper", "price": 3500, "prodigi_sku": "GLOBAL-FAP-A1"},
-    "50x70": {"label": "50 × 70 cm print, unframed, matte art paper", "price": 3200, "prodigi_sku": "GLOBAL-FAP-20X28"},
-    "square": {"label": "30 × 30 cm print, unframed, matte art paper", "price": 2200, "prodigi_sku": "GLOBAL-FAP-12X12"}
+  "eu": {
+    "enabled": false,
+    "candidate_countries": [
+      "AT",
+      "BE",
+      "BG",
+      "HR",
+      "CY",
+      "CZ",
+      "DK",
+      "EE",
+      "FI",
+      "FR",
+      "DE",
+      "GR",
+      "HU",
+      "IE",
+      "IT",
+      "LV",
+      "LT",
+      "LU",
+      "MT",
+      "NL",
+      "PL",
+      "PT",
+      "RO",
+      "SK",
+      "SI",
+      "ES",
+      "SE"
+    ],
+    "countries": [
+      "DE"
+    ],
+    "shipping": {
+      "label": "Delivery included",
+      "price": 0
+    },
+    "prices_by_country": {
+      "AT": {
+        "A4": 3800,
+        "A3": 4300,
+        "A2": 4800,
+        "A1": 6600,
+        "50x70": 5400,
+        "square": 4000
+      },
+      "BE": {
+        "A4": 4100,
+        "A3": 4600,
+        "A2": 5000,
+        "A1": 5800,
+        "50x70": 5300,
+        "square": 4200
+      },
+      "BG": {
+        "A4": 4000,
+        "A3": 4500,
+        "A2": 5000,
+        "A1": 6000,
+        "50x70": 5400,
+        "square": 4200
+      },
+      "HR": {
+        "A4": 4300,
+        "A3": 4800,
+        "A2": 5300,
+        "A1": 8400,
+        "50x70": 5800,
+        "square": 4500
+      },
+      "CY": {
+        "A4": 4100,
+        "A3": 4800,
+        "A2": 5200,
+        "A1": 6400,
+        "50x70": 5700,
+        "square": 4300
+      },
+      "CZ": {
+        "A4": 4100,
+        "A3": 4600,
+        "A2": 5000,
+        "A1": 7500,
+        "50x70": 5500,
+        "square": 4200
+      },
+      "DK": {
+        "A4": 4300,
+        "A3": 4800,
+        "A2": 5300,
+        "A1": 6000,
+        "50x70": 5800,
+        "square": 4500
+      },
+      "EE": {
+        "A4": 4200,
+        "A3": 4700,
+        "A2": 5100,
+        "50x70": 5600,
+        "square": 4300
+      },
+      "FI": {
+        "A4": 4300,
+        "A3": 4800,
+        "A2": 5300,
+        "A1": 7900,
+        "50x70": 5800,
+        "square": 4500
+      },
+      "FR": {
+        "A4": 3800,
+        "A3": 4300,
+        "A2": 4800,
+        "A1": 5600,
+        "50x70": 5300,
+        "square": 4000
+      },
+      "DE": {
+        "A4": 3600,
+        "A3": 3900,
+        "A2": 4400,
+        "A1": 5500,
+        "50x70": 5200,
+        "square": 3700
+      },
+      "GR": {
+        "A4": 4200,
+        "A3": 4700,
+        "A2": 5200,
+        "50x70": 5700,
+        "square": 4400
+      },
+      "HU": {
+        "A4": 4400,
+        "A3": 4900,
+        "A2": 5500,
+        "A1": 8400,
+        "50x70": 6000,
+        "square": 4600
+      },
+      "IE": {
+        "A4": 4100,
+        "A3": 4500,
+        "A2": 4900,
+        "A1": 5700,
+        "50x70": 5400,
+        "square": 4300
+      },
+      "IT": {
+        "A4": 4100,
+        "A3": 4600,
+        "A2": 5100,
+        "A1": 5900,
+        "50x70": 5400,
+        "square": 4300
+      },
+      "LV": {
+        "A4": 4100,
+        "A3": 4600,
+        "A2": 5000,
+        "A1": 6100,
+        "50x70": 5500,
+        "square": 4200
+      },
+      "LT": {
+        "A4": 4100,
+        "A3": 4600,
+        "A2": 5000,
+        "A1": 6100,
+        "50x70": 5500,
+        "square": 4200
+      },
+      "LU": {
+        "A4": 3900,
+        "A3": 4300,
+        "A2": 4700,
+        "A1": 5300,
+        "50x70": 5200,
+        "square": 4000
+      },
+      "MT": {
+        "A4": 4400,
+        "A3": 5000,
+        "A2": 5400,
+        "50x70": 5900,
+        "square": 4500
+      },
+      "NL": {
+        "A4": 3900,
+        "A3": 4400,
+        "A2": 4900,
+        "A1": 5500,
+        "50x70": 5000,
+        "square": 4100
+      },
+      "PL": {
+        "A4": 4200,
+        "A3": 4500,
+        "A2": 5000,
+        "A1": 7000,
+        "50x70": 5500,
+        "square": 4300
+      },
+      "PT": {
+        "A4": 4200,
+        "A3": 4700,
+        "A2": 5200,
+        "A1": 6000,
+        "50x70": 5700,
+        "square": 4300
+      },
+      "RO": {
+        "A4": 4100,
+        "A3": 4600,
+        "A2": 5000,
+        "50x70": 5500,
+        "square": 4200
+      },
+      "SK": {
+        "A4": 4100,
+        "A3": 4400,
+        "A2": 4900,
+        "A1": 7700,
+        "50x70": 5600,
+        "square": 4300
+      },
+      "SI": {
+        "A4": 4100,
+        "A3": 4600,
+        "A2": 5100,
+        "A1": 7800,
+        "50x70": 5600,
+        "square": 4300
+      },
+      "ES": {
+        "A4": 3900,
+        "A3": 4400,
+        "A2": 4900,
+        "A1": 5600,
+        "50x70": 5300,
+        "square": 4100
+      },
+      "SE": {
+        "A4": 4300,
+        "A3": 4800,
+        "A2": 5300,
+        "A1": 7900,
+        "50x70": 5800,
+        "square": 4500
+      }
+    }
   },
-  "shipping": {"label": "Free UK delivery", "price": 0},
-  "digital": {"label": "Digital file by email", "price": 500, "link_days": 30},
-  "email": {"signoff": "Tom"},
-  "fulfilment": {"provider": "prodigi", "shipping_method": "Standard"},
+  "countries": [
+    "GB"
+  ],
+  "sizes": {
+    "A4": {
+      "label": "A4 print, unframed, matte art paper",
+      "price": 2200,
+      "prodigi_sku": "GLOBAL-FAP-A4"
+    },
+    "A3": {
+      "label": "A3 print, unframed, matte art paper",
+      "price": 2600,
+      "prodigi_sku": "GLOBAL-FAP-A3"
+    },
+    "A2": {
+      "label": "A2 print, unframed, matte art paper",
+      "price": 3000,
+      "prodigi_sku": "GLOBAL-FAP-A2"
+    },
+    "A1": {
+      "label": "A1 print, unframed, matte art paper",
+      "price": 3500,
+      "prodigi_sku": "GLOBAL-FAP-A1"
+    },
+    "50x70": {
+      "label": "50 × 70 cm print, unframed, matte art paper",
+      "price": 3200,
+      "prodigi_sku": "GLOBAL-FAP-20X28"
+    },
+    "square": {
+      "label": "30 × 30 cm print, unframed, matte art paper",
+      "price": 2200,
+      "prodigi_sku": "GLOBAL-FAP-12X12"
+    }
+  },
+  "shipping": {
+    "label": "Free UK delivery",
+    "price": 0
+  },
+  "digital": {
+    "label": "Digital file by email",
+    "price": 500,
+    "link_days": 30
+  },
+  "email": {
+    "signoff": "Tom"
+  },
+  "fulfilment": {
+    "provider": "prodigi",
+    "shipping_method": "Standard"
+  },
   "note": "Printed to order. Personalised prints can't be returned unless they arrive faulty or damaged.",
   "digital_note": "Your file is made for you and emailed straight away. By paying you agree to that, and that you lose the 14-day right to cancel once it's sent."
 }

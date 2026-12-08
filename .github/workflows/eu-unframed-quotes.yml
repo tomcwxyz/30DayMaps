@@ -1,0 +1,70 @@
+name: EU unframed quote audit
+on:
+  workflow_dispatch:
+  push:
+    branches: [shared-eu-unframed]
+    paths: [.github/workflows/eu-unframed-quotes.yml]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install requests --quiet
+      - name: Request live quotes and email the existing shop owner privately
+        env:
+          PRODIGI_API_KEY: ${{ secrets.PRODIGI_API_KEY }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          SHOP_EMAIL_FROM: ${{ vars.SHOP_EMAIL_FROM }}
+          SHOP_OWNER_EMAIL: ${{ vars.SHOP_OWNER_EMAIL }}
+          SHOP_REPLY_TO: ${{ vars.SHOP_REPLY_TO }}
+        shell: bash
+        run: |
+          set -eu
+          umask 077
+          private_dir="$(mktemp -d)"
+          trap 'rm -rf "$private_dir"' EXIT
+          export QUOTE_DIR="$private_dir"
+          python - <<'PY'
+          import os
+          from email.utils import parseaddr
+          if not all(os.environ.get(k) for k in ("PRODIGI_API_KEY", "RESEND_API_KEY", "SHOP_EMAIL_FROM")):
+              raise SystemExit("Missing existing shop credentials")
+          recipient = os.environ.get("SHOP_OWNER_EMAIL") or os.environ.get("SHOP_REPLY_TO")
+          if not recipient or not parseaddr(recipient)[1]:
+              raise SystemExit("Missing configured shop owner email")
+          PY
+          python -m maps.unframed_quotes --shop both --env live --all-eu --output "$private_dir/peaks-footprints-eu.csv"
+          python - <<'PY'
+          import base64, json, os
+          from pathlib import Path
+          from email.utils import parseaddr
+          import requests
+          recipient = parseaddr(os.environ.get("SHOP_OWNER_EMAIL") or os.environ["SHOP_REPLY_TO"])[1]
+          attachments = [{"filename":p.name,"content":base64.b64encode(p.read_bytes()).decode("ascii")}
+                         for p in sorted(Path(os.environ["QUOTE_DIR"]).glob("*.csv"))]
+          if len(attachments) != 1:
+              raise SystemExit("Expected combined private quote report")
+          payload = {"from":os.environ["SHOP_EMAIL_FROM"],"to":[recipient],
+                     "subject":"Peaks and Footprints – private EU print quote audit",
+                     "text":"Attached are live supplier quotes for review. No orders placed. Do not publish account-specific costs.",
+                     "attachments":attachments}
+          try:
+              res = requests.post("https://api.resend.com/emails", json=payload, timeout=60,
+                                  headers={"Authorization":"Bearer "+os.environ["RESEND_API_KEY"]})
+          except requests.RequestException:
+              raise SystemExit("Private report email failed: network error; no quote content logged") from None
+          if not res.ok:
+              raise SystemExit(f"Private report email failed: HTTP {res.status_code}; no quote content logged")
+          try:
+              if not res.json().get("id"):
+                  raise ValueError()
+          except (ValueError, AttributeError):
+              raise SystemExit("Email service did not confirm acceptance") from None
+          print("Private report email accepted. No orders submitted.")
+          PY

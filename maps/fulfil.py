@@ -184,6 +184,12 @@ def order_from_session(s: dict) -> Order:
     if product == "digital" and not email:
         raise FulfilError("This order has no email address")
     meta = s.get("metadata") or {}
+    if product == "print" and meta.get("delivery_country"):
+        if shipping["address"].get("country") != meta["delivery_country"]:
+            raise FulfilError("Delivery address does not match the paid checkout country")
+    if product == "print" and meta.get("market") == "eu":
+        if not meta.get("delivery_country") or s.get("currency") != "eur":
+            raise FulfilError("EU order has no verified delivery country or EUR payment")
     route, i = [], 0
     while meta.get(f"route_{i}"):
         route.append(meta[f"route_{i}"])

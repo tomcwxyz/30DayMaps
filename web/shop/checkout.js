@@ -10,6 +10,8 @@
 //   shop?: name saved on the order so fulfilment knows which shop it's from (omitted = footprints)
 // }
 
+const { printMarket } = require("./shop");
+
 function form(obj, prefix, out = new URLSearchParams()) {
   for (const [k, v] of Object.entries(obj)) {
     const key = prefix ? `${prefix}[${k}]` : k;
@@ -34,11 +36,12 @@ function makeCheckout(site) {
     const shop = site.loadShop();
     if (!shop.open) return res.status(503).json({ error: "The shop isn't open yet." });
 
-    let o, product;
+    let o, product, country;
     try {
       const body = typeof req.body === "string" ? JSON.parse(req.body) : req.body;
       o = site.order(body || {});
       product = (body && body.product) || "print";
+      country = body?.country;
       if (product !== "print" && product !== "digital") throw new Error("Choose a printed copy or a digital file");
     } catch (e) {
       return res.status(400).json({ error: e.message });
@@ -67,19 +70,22 @@ function makeCheckout(site) {
         custom_text: shop.digitalNote ? { submit: { message: shop.digitalNote.slice(0, 1200) } } : undefined,
       };
     } else {
-      const size = shop.sizes[o.paper];
+      const market = printMarket(shop, country);
+      if (!market) return res.status(400).json({ error: "Print delivery is not available in that country." });
+      const size = market.sizes[o.paper];
       if (!size) return res.status(400).json({ error: "That size isn't for sale as a print. Choose another paper size." });
       order = {
         ...common,
+        metadata: { ...common.metadata, market: market.currency === "eur" ? "eu" : "uk", ...(country ? { delivery_country: country } : {}) },
         success_url: `${siteUrl}/thanks.html?order={CHECKOUT_SESSION_ID}`,
         line_items: [{ quantity: 1, price_data: {
-          currency: shop.currency, unit_amount: size.price,
+          currency: market.currency, unit_amount: size.price,
           product_data: { name: site.printName(recipe).slice(0, 250), description: site.printDescription(recipe, size).slice(0, 500) },
         } }],
-        shipping_address_collection: { allowed_countries: shop.countries },
+        shipping_address_collection: { allowed_countries: market.countries },
         shipping_options: [{ shipping_rate_data: {
-          type: "fixed_amount", display_name: shop.shipping.label,
-          fixed_amount: { amount: shop.shipping.price, currency: shop.currency },
+          type: "fixed_amount", display_name: market.shipping.label,
+          fixed_amount: { amount: market.shipping.price, currency: market.currency },
         } }],
         custom_text: shop.note ? { submit: { message: shop.note.slice(0, 1200) } } : undefined,
       };
