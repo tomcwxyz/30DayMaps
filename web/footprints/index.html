@@ -274,8 +274,8 @@ input[type=range] { width: 100%; accent-color: var(--accent); }
       </div>
     <div class="panel">
       <ul class="included" aria-label="What you get">
-        <li><strong>Archival matte art paper</strong>, 200gsm, printed in the UK by Prodigi. Sent unframed.</li>
-        <li><strong>Free tracked UK delivery.</strong> Made to order and usually with you within a week. UK addresses only for now.</li>
+        <li><strong>Archival matte art paper</strong>, 200gsm, printed by Prodigi. Sent unframed.</li>
+        <li><strong>Made to order.</strong> Free tracked UK delivery. Other available destinations and delivery charges are shown when ordering.</li>
         <li><strong>Digital file:</strong> a PNG sharp up to A2 and a PDF that prints at any size, emailed within about 10 minutes.</li>
         <li><strong>Made just for you</strong>, so no returns, but anything that arrives damaged or faulty gets replaced.</li>
       </ul>
@@ -727,8 +727,31 @@ async function loadGallery() {
 }
 
 // ---- Shop (only shown when this page is served with its order API) -------------
-let shop = null;
-const money = p => new Intl.NumberFormat("en-GB", { style: "currency", currency: (shop && shop.currency || "gbp").toUpperCase() }).format(p / 100);
+let shop = null, baseShop = null, deliveryCountry = null;
+const money = (p, currency = shop?.currency || "gbp") => new Intl.NumberFormat("en-GB", { style: "currency", currency: currency.toUpperCase() }).format(p / 100);
+function setupDelivery(c) {
+  baseShop = c;
+  if (!c.eu) return;
+  const countries = [...new Set([...c.countries, ...c.eu.countries])];
+  const label = document.createElement("label");
+  label.style.cssText = "display:block;margin:0 0 .75rem";
+  label.textContent = "Delivery country ";
+  const select = document.createElement("select");
+  select.id = "deliveryCountry";
+  const names = new Intl.DisplayNames(["en-GB"], { type: "region" });
+  for (const code of countries) select.add(new Option(names.of(code), code));
+  label.appendChild(select);
+  const choices = $("choicePrint").parentElement;
+  choices.parentElement.insertBefore(label, choices);
+  function change() {
+    deliveryCountry = select.value;
+    const market = c.eu.countries.includes(deliveryCountry) ? c.eu : c;
+    shop = { ...c, ...market, digital: c.digital };
+    render();
+  }
+  select.addEventListener("change", change);
+  deliveryCountry = select.value;
+}
 async function loadShop() {
   if (location.protocol === "file:") return;
   try {
@@ -737,6 +760,7 @@ async function loadShop() {
     const c = await r.json();
     if (c.open) {
       shop = c;
+      setupDelivery(c);
       const canPrint = Object.keys(c.sizes || {}).length > 0 && c.shipping;
       $("choicePrint").hidden = !canPrint; $("choiceDigital").hidden = !c.digital;
       $(canPrint ? "prodPrint" : "prodDigital").checked = true;
@@ -748,14 +772,14 @@ function product() { return $("prodDigital").checked ? "digital" : "print"; }
 function updateShop(ready) {
   if (!shop) return;
   const size = shop.sizes[$("paper").value];
-  const post = shop.shipping.price ? `+ ${money(shop.shipping.price)} delivery` : "free UK delivery";
+  const post = shop.shipping?.price ? `+ ${money(shop.shipping.price)} delivery` : (shop.shipping?.label || "");
   $("printPrice").textContent = size ? (shop.shipping.price ? `${money(size.price)} ${post}` : money(size.price)) : "not in this size";
-  if (shop.digital) $("digitalPrice").textContent = money(shop.digital.price);
+  if (shop.digital) $("digitalPrice").textContent = money(shop.digital.price, baseShop?.currency || 'gbp');
   let sellable = true;
   if (product() === "digital") {
     $("shopPrice").textContent = `A high-resolution PNG, sharp printed up to A2, and a PDF that scales to any size. ` +
       `Emailed to you, usually within 10 minutes; the download links work for ${shop.digital.linkDays} days.`;
-    $("order").textContent = `Buy the digital file · ${money(shop.digital.price)}`;
+    $("order").textContent = `Buy the digital file · ${money(shop.digital.price, baseShop?.currency || 'gbp')}`;
   } else if (size) {
     $("shopPrice").textContent = shop.shipping.price
       ? `${size.label}: ${money(size.price)} + ${money(shop.shipping.price)} ${shop.shipping.label}.`
@@ -781,7 +805,7 @@ async function order() {
   btn.disabled = true; st.classList.remove("warn"); st.textContent = "Opening the payment page…";
   try {
     const r = await fetch("api/checkout", { method: "POST", headers: { "Content-Type": "application/json" },
-                                            body: JSON.stringify({ recipe: recipe(), product: product() }) });
+                                            body: JSON.stringify({ recipe: recipe(), product: product(), country: deliveryCountry }) });
     const data = await r.json().catch(() => ({}));
     if (!r.ok || !data.url) throw new Error(data.error || "The payment page couldn't be opened.");
     location.href = data.url;
