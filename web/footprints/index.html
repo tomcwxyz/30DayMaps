@@ -485,6 +485,7 @@ function render() {
     ? `${state.place} · ${(g.w / 1000).toFixed(1)} × ${(g.h / 1000).toFixed(1)} km · ${state.boundary ? "council boundary" : state.buildings.toLocaleString("en-GB") + " buildings"}`
     : `${state.place} · ${(g.w / 1000).toFixed(1)} × ${(g.h / 1000).toFixed(1)} km · press Draw buildings`;
   const ready = path && !needsReload() && g.w <= MAX_DISTRICT_WIDTH * 1000;
+  document.querySelectorAll("[data-landmark-colour]").forEach(p=>{const a=state.annotations[+p.dataset.landmarkIndex];if(a&&!a[p.dataset.landmarkColour])p.value=THEMES[state.theme].ink;});
   const issue = annotationIssue();
   $("landmarkStatus").textContent = issue || (pickingLandmark ? "Click the building or spot on the artwork." : "");
   updateShop(ready && !issue);
@@ -515,8 +516,19 @@ function showLandmarks(){
       s.value=value;s.addEventListener("change",()=>{onchange(s.value);render();});return s;
     };
     const remove=document.createElement("button");remove.type="button";remove.textContent="Remove landmark";remove.addEventListener("click",()=>{state.annotations.splice(i,1);showLandmarks();render();});
+    const colourControl=(key,name)=>{
+      const wrap=document.createElement("div");wrap.style.cssText="display:flex;align-items:center;gap:.5rem;margin:.4rem 0;flex-wrap:wrap";
+      const caption=document.createElement("label");caption.style.cssText="display:flex;align-items:center;gap:.5rem;margin:0;flex:1";
+      const picker=document.createElement("input");picker.type="color";picker.value=a[key]||THEMES[state.theme].ink;picker.dataset.landmarkColour=key;picker.dataset.landmarkIndex=i;
+      picker.style.cssText="width:2.8rem;height:2rem;padding:2px;flex:none;cursor:pointer";
+      picker.setAttribute("aria-label",name+" for landmark "+(i+1));
+      const reset=document.createElement("button");reset.type="button";reset.textContent="Use theme";reset.disabled=!a[key];
+      picker.addEventListener("input",()=>{a[key]=picker.value.toUpperCase();reset.disabled=false;render();});
+      reset.addEventListener("click",()=>{delete a[key];picker.value=THEMES[state.theme].ink;reset.disabled=true;render();});
+      caption.append(document.createTextNode(name+" "),picker);wrap.append(caption,reset);return wrap;
+    };
     row.append(label,select([["label","Label and pointer"],["building","Highlight building"],["heart","Heart marker"]],a.style,v=>a.style=v,"Landmark style"),
-      select([["auto","Auto placement"],["left","Label left"],["right","Label right"],["above","Label above"]],a.position,v=>a.position=v,"Label placement"),remove);
+      select([["auto","Auto placement"],["left","Label left"],["right","Label right"],["above","Label above"]],a.position,v=>a.position=v,"Label placement"),colourControl("text_colour","Text colour"),colourControl("icon_colour","Icon / pointer colour"),remove);
     list.append(row);
   });
   $("landmarkPick").disabled=state.annotations.length>=MA.MAX;
