@@ -50,6 +50,16 @@
     for(let i=a.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}
     return a.slice(0,count);
   }
+  // Rank before applying the artwork count. Never truncate the tile stream first.
+  function select(shapes,count,seed,selection="largest"){
+    const ranked=shapes.slice().sort((a,b)=>b.area-a.area||a.cx-b.cx||a.cy-b.cy);
+    if(selection==="random")return sample(ranked,count,seed);
+    if(selection==="balanced"){
+      const n=Math.min(count,ranked.length),top=Math.ceil(n/2);
+      return ranked.slice(0,top).concat(sample(ranked.slice(top),n-top,seed));
+    }
+    return ranked.slice(0,count);
+  }
   function normalScale(s,max,median,relative){
     const dimension=Math.max(s.w,s.h);
     return max/dimension*(relative?clamp(Math.sqrt(dimension/median),.2,1):1);
@@ -81,7 +91,8 @@
     const seed=(Number(options.seed)||1)>>>0,random=rnd(seed);
     const box=options.box||{x:50,y:60,w:500,h:640};
     const relative=options.scale==="relative";
-    const chosen=sample(shapes,count,seed);
+    const selection=options.selection||"largest";
+    const chosen=select(shapes,count,seed,selection);
     const lengths=chosen.map(s=>Math.max(s.w,s.h)).sort((a,b)=>a-b);
     const median=lengths[Math.floor(lengths.length/2)]||1;
     const items=[];
@@ -94,14 +105,15 @@
       chosen.forEach((s,i)=>add(s,...g.points[i],Math.min(g.dx,g.dy)*.72));
     }else if(mode==="constellation"){
       const radius=Math.min(box.w,box.h)*.47,step=radius/Math.sqrt(chosen.length);
-      chosen.forEach((s,i)=>{const a=i*2.399963229728653,r=radius*Math.sqrt((i+.5)/chosen.length);
+      sample(chosen,chosen.length,seed).forEach((s,i)=>{const a=i*2.399963229728653,r=radius*Math.sqrt((i+.5)/chosen.length);
         add(s,box.x+box.w/2+Math.cos(a)*r,box.y+box.h/2+Math.sin(a)*r,step*.9,a*180/Math.PI);});
     }else if(mode==="pattern"){
-      const motifs=chosen.slice(0,Math.min(16,chosen.length)),g=grid(count,box);
+      const motifs=sample(chosen.slice(0,Math.min(16,chosen.length)),Math.min(16,chosen.length),seed),g=grid(count,box);
       g.points.forEach(([x,y],i)=>add(motifs[i%motifs.length],x,y,Math.min(g.dx,g.dy)*.69,90*(Math.floor(i/2)%4)));
     }else{
       const h=heartGrid(chosen.length,box);
-      h.points.forEach(([x,y],i)=>add(chosen[i],x,y,h.step*.76,90*Math.floor(random()*4)));
+      const ordered=sample(chosen,chosen.length,seed);
+      h.points.forEach(([x,y],i)=>add(ordered[i],x,y,h.step*.76,90*Math.floor(random()*4)));
     }
     return {items,shown:mode==="pattern"?Math.min(16,chosen.length):items.length};
   }
@@ -110,16 +122,16 @@
   function pathData(paths){
     return paths.map(r=>r.map(([x,y],i)=>(i?"L":"M")+f(x)+" "+f(y)).join(" ")+" Z").join(" ");
   }
-  function svg(shapes,{theme,title="A place",subtitle="",mode="collection",count=300,seed=1,scale="normalised",width=600,height=850,credit="",paper="A3"}={}){
+  function svg(shapes,{theme,title="A place",subtitle="",mode="collection",count=300,seed=1,scale="normalised",selection="largest",width=600,height=850,credit="",paper="A3"}={}){
     if(!theme||!shapes.length)throw Error("Load building footprints first");
     if(!MODES.includes(mode))throw Error("Unknown composition");
     const margin=Math.min(width,height)*.075,box={x:margin,y:margin+5,w:width-margin*2,h:height-margin*2-102};
-    const {items,shown}=compose(shapes,{mode,count,seed,scale,box});
+    const {items,shown}=compose(shapes,{mode,count,seed,scale,selection,box});
     const band=a=>a<75?0:a<250?1:2;
     const titleSize=Math.min(43,(width-2*margin)/(Math.max(1,[...title].length)*.66));
     const paths=items.map(({shape,x,y,angle,scale:s})=>'<path d="'+pathData(shape.paths)+'" transform="translate('+f(x)+' '+f(y)+') rotate('+f(angle)+') scale('+f(s)+')" fill="'+esc(theme.bands?.[band(shape.area)]||theme.ink)+'" fill-rule="evenodd"/>').join("");
     const out='<svg xmlns="http://www.w3.org/2000/svg" width="'+(paper==="A1"?"594mm":paper==="A2"?"420mm":"297mm")+'" height="'+(paper==="A1"?"841mm":paper==="A2"?"594mm":"420mm")+'" viewBox="0 0 '+width+' '+height+'" role="img" aria-label="'+esc(title+' — '+MODENAME[mode])+'"><rect width="100%" height="100%" fill="'+esc(theme.bg)+'"/><defs><clipPath id="art"><rect x="'+box.x+'" y="'+box.y+'" width="'+box.w+'" height="'+box.h+'"/></clipPath></defs><g clip-path="url(#art)">'+paths+'</g><g fill="'+esc(theme.ink)+'" font-family="Georgia,serif" text-anchor="middle"><text x="'+width/2+'" y="'+(height-margin-51)+'" font-size="'+f(titleSize)+'">'+esc(title)+'</text><text x="'+width/2+'" y="'+(height-margin-28)+'" font-size="13" font-family="Arial,sans-serif" letter-spacing="1.7">'+esc((subtitle||MODENAME[mode]).slice(0,75).toUpperCase())+'</text></g><text x="'+margin+'" y="'+(height-margin+8)+'" font-family="Arial,sans-serif" font-size="7.5" fill="'+esc(theme.muted)+'">'+esc(credit)+'</text></svg>';
     return {svg:out,shown,marks:items.length};
   }
-  return {MODES,MODENAME,collect,compose,svg,signed,pathData};
+  return {MODES,MODENAME,collect,select,compose,svg,signed,pathData};
 });
