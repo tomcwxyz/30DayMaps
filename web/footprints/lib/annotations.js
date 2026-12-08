@@ -16,7 +16,13 @@
       if(!label||[...label].length>40)throw Error("Landmark labels must be 1–40 characters");
       if(!["label","building","heart"].includes(a.style))throw Error("Unknown landmark style");
       if(!["auto","left","right","above"].includes(a.position))throw Error("Unknown label position");
-      return {lat:Math.round(a.lat*1e6)/1e6,lon:Math.round(a.lon*1e6)/1e6,label,style:a.style,position:a.position};
+      const colours={};
+      for(const key of ["text_colour","icon_colour"]){
+        if(a[key]==null || a[key]==="")continue;
+        if(typeof a[key]!=="string" || !/^#[0-9a-f]{6}$/i.test(a[key]))throw Error("Invalid landmark colour");
+        colours[key]=a[key].toUpperCase();
+      }
+      return {lat:Math.round(a.lat*1e6)/1e6,lon:Math.round(a.lon*1e6)/1e6,label,style:a.style,position:a.position,...colours};
     });
   }
   function offset(lat0,lon0,lat,lon){
@@ -64,21 +70,22 @@
       if(!inside(dx,dy,g))continue;
       const x=m.x+m.w/2+dx*s,y=m.y+m.h/2-dy*s;
       const {tx,ty,f,pad}=labelLayout(a,x,y,m,pt);
+      const icon=a.icon_colour||theme.ink, text=a.text_colour||theme.ink;
       if(a.style==="building"){
         const b=buildingAt(rings,dx,dy);
         if(b){ctx.beginPath();for(const r of b){r.forEach(([rx,ry],i)=>ctx[i?"lineTo":"moveTo"](m.x+m.w/2+rx*s,m.y+m.h/2-ry*s));ctx.closePath();}
-          ctx.fillStyle=theme.bg;ctx.fill("evenodd");ctx.strokeStyle=theme.ink;ctx.lineWidth=f*.22;ctx.stroke();}
+          ctx.fillStyle=theme.bg;ctx.fill("evenodd");ctx.strokeStyle=icon;ctx.lineWidth=f*.22;ctx.stroke();}
       }
       ctx.strokeStyle=theme.bg;ctx.lineWidth=f*.36;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(tx,ty);ctx.stroke();
-      ctx.strokeStyle=theme.ink;ctx.lineWidth=f*.13;ctx.stroke();
-      ctx.fillStyle=theme.ink;ctx.strokeStyle=theme.bg;
+      ctx.strokeStyle=icon;ctx.lineWidth=f*.13;ctx.stroke();
+      ctx.fillStyle=icon;ctx.strokeStyle=theme.bg;
       if(a.style==="heart"){
         ctx.font="bold "+(f*1.7)+"px Arial, sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.lineWidth=f*.25;ctx.strokeText("♥",x,y);ctx.fillText("♥",x,y);
       }else{ctx.beginPath();ctx.arc(x,y,f*.32,0,Math.PI*2);ctx.lineWidth=f*.16;ctx.fill();ctx.stroke();}
       ctx.font="600 "+f+"px Arial, sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
       const tw=ctx.measureText(a.label).width;
       ctx.fillStyle=theme.bg;ctx.fillRect(tx-tw/2-pad/2,ty-f*.75,tw+pad,f*1.5);
-      ctx.fillStyle=theme.ink;ctx.fillText(a.label,tx,ty);
+      ctx.fillStyle=text;ctx.fillText(a.label,tx,ty);
     }
     ctx.restore();
   }
