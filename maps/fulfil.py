@@ -188,9 +188,14 @@ def order_from_session(s: dict) -> Order:
         design = json.loads(recipe)
         if design.get("annotation_count") or meta.get("annotations"):
             try:
-                design["annotations"] = json.loads(meta["annotations"])
+                count = design.get("annotation_count")
+                if type(count) is not int or not 1 <= count <= 3:
+                    raise ValueError("Invalid landmark count")
+                design["annotations"] = (json.loads(meta["annotations"]) if "annotations" in meta
+                                         else [json.loads(meta[f"annotation_{i}"]) for i in range(count)])
                 from maps.annotations import validate
-                if len(validate(design["annotations"])) != design.get("annotation_count"):
+                design["annotations"] = validate(design["annotations"])
+                if len(design["annotations"]) != count:
                     raise ValueError("Landmark count mismatch")
             except (KeyError, TypeError, ValueError) as err:
                 raise FulfilError("Missing or invalid landmark details; do not print") from err
