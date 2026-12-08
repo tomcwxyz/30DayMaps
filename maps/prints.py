@@ -26,7 +26,7 @@ import pandas as pd
 import requests
 from pyproj import CRS, Transformer
 
-from maps import admin_boundaries
+from maps import admin_boundaries, annotations
 from maps.footprint_themes import PALETTES, band
 from maps.common import download
 from maps.footprints import building_layer, clip
@@ -70,6 +70,7 @@ class Spec:
     boundary: str | None = None
     outline: bool = False
     context: bool = False
+    annotations: list[dict] = field(default_factory=list)
 
     @property
     def slug(self) -> str:
@@ -206,6 +207,7 @@ def draw(spec: Spec, buildings: gpd.GeoDataFrame, bounds, source: str, filename:
         boundary.boundary.plot(ax=ax, color=muted, linewidth=0.8)
     ax.set_xlim(bounds[0], bounds[2]); ax.set_ylim(bounds[1], bounds[3])
     ax.set_aspect("equal", adjustable="box")
+    annotations.draw(ax, spec.annotations, visible, bounds, lay["map"][2]*pw, lay["map"][3]*ph, lay["title_pt"], ink, bg)
 
     left = lay["margin"] / pw
     top = 1 - lay["margin"] / ph
@@ -239,7 +241,7 @@ def make(spec: Spec, out: Path = OUT) -> dict:
     pw, ph = paper_mm(spec.paper, spec.landscape)
     lay = layout(pw, ph, bool(spec.kicker), bool(spec.boundary))
     source = pick_source(spec)
-    mercator = source == "osm" and (bool(spec.boundary) or bool(PALETTES[spec.theme].get("bands")))
+    mercator = source == "osm" and (bool(spec.boundary) or bool(PALETTES[spec.theme].get("bands")) or bool(spec.annotations))
     if spec.boundary:
         if source != "osm":
             raise ValueError("District prints require OpenStreetMap buildings")
@@ -325,12 +327,17 @@ def spec_from_recipe(recipe: str | dict) -> Spec:
         text[key] = value
     if not text["title"]:
         raise ValueError("Recipe has no title")
+    landmarks = annotations.validate(recipe.get("annotations"))
+    if recipe.get("annotation_count", len(landmarks)) != len(landmarks):
+        raise ValueError("Missing landmark details")
+    if boundary and any(a["style"] == "building" for a in landmarks):
+        raise ValueError("Building highlights are for town and street maps")
     return Spec(name=text["name"] or "Place", lat=lat, lon=lon, title=text["title"],
                 subtitle=text["subtitle"], kicker=text["kicker"], paper=recipe["paper"],
                 landscape=recipe.get("orient") == "landscape", width_km=width,
                 theme=recipe["theme"], source="osm" if boundary else recipe.get("source", "osm"),
                 boundary=boundary, outline=recipe.get("outline") is True,
-                context=bool(boundary) and recipe.get("context") is True)
+                context=bool(boundary) and recipe.get("context") is True, annotations=landmarks)
 
 
 def spec_from_args(args) -> Spec:
