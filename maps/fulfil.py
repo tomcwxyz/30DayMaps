@@ -103,7 +103,13 @@ def shop_name(meta: dict | None) -> str:
 def paper_of(order: "Order") -> str:
     if order.shop == "footprints":
         from maps import prints
-        return prints.spec_from_recipe(order.recipe).paper
+        design = json.loads(order.recipe)
+        if design.get("kind") == "studio":
+            paper = design.get("paper")
+            if paper not in ("A3", "A2", "A1"):
+                raise FulfilError("Invalid Studio paper size")
+            return paper
+        return prints.spec_from_recipe(design).paper
     return str(json.loads(order.recipe).get("paper", ""))
 
 
@@ -258,6 +264,9 @@ def render(recipe: str, out: Path, kinds=("print", "web"), min_long_px: int | No
     The PNG is 300 dpi at the chosen paper size, or finer if min_long_px asks for more pixels.
     """
     from maps import prints
+    if json.loads(recipe).get("kind") == "studio":
+        from maps import studio_render
+        return studio_render.render(recipe, out, kinds, min_long_px)
     spec = prints.spec_from_recipe(recipe)
     dpi = 300
     if min_long_px:
@@ -455,6 +464,10 @@ def approval_email(recipe: dict, paper: str, preview_url: str, run_url: str, str
                 ("Route", f"yes, {recipe['route']} points" if recipe.get("route") else "no"),
                 ("Run", " · ".join(x for x in (recipe.get("runner"), recipe.get("date"), recipe.get("time")) if x) or "–"),
                 ("Sheet", f"{paper}, {recipe.get('orient', 'portrait')}, {recipe.get('theme', 'paper')} colours")]
+    elif recipe.get("kind") == "studio":
+        rows = [("Shop", "Footprints Studio"), ("Title", title), ("Subtitle", recipe.get("subtitle") or "–"),
+                ("Composition", recipe.get("mode", "–")), ("Place", recipe.get("name") or "–"),
+                ("Sheet", f"{paper}, {recipe.get('theme', 'paper')} colours")]
     else:
         rows = [("Title", title), ("Subtitle", recipe.get("subtitle") or "–"), ("Small line", recipe.get("kicker") or "–"),
                 ("Place", recipe.get("name") or "–"),
