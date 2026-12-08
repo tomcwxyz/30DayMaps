@@ -6,6 +6,10 @@
     "api/studio-checkout.js": {
       "maxDuration": 120,
       "includeFiles": "cities/**"
+    },
+    "api/studio-thumbnail.js": {
+      "maxDuration": 60,
+      "includeFiles": "cities/**"
     }
   },
   "headers": [
