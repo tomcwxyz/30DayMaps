@@ -4,4 +4,5 @@ const { loadShop } = require("./_shop");
 const { LIMITS } = require("./_recipe");
 const { makeConfig } = require("../../shop/config");
 
-module.exports = makeConfig({ loadShop, limits: LIMITS });
+const base = makeConfig({ loadShop, limits: LIMITS });
+module.exports = base;
