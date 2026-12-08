@@ -796,7 +796,7 @@ for (const [label, lat, lon, title, wkm] of PRESETS) {
   b.addEventListener("click", () => choose(lat, lon, title, wkm));
   $("presets").appendChild(b);
 }
-for (const group of ["Classic","Coloured ink","Multicolour"]) {
+for (const group of ["Classic","Coloured ink","Multicolour","Seasonal"]) {
   const section = document.createElement("div"); section.className = "swgroup";
   const heading = document.createElement("p"); heading.textContent = group;
   const swatches = document.createElement("div"); swatches.className = "swatches";
