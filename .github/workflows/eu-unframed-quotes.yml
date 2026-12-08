@@ -15,6 +15,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - run: python -m pip install requests --quiet
       - name: Request live quotes and email the existing shop owner privately
         env:
           PRODIGI_API_KEY: ${{ secrets.PRODIGI_API_KEY }}
@@ -44,21 +45,27 @@ jobs:
           import base64, json, os
           from pathlib import Path
           from email.utils import parseaddr
-          from urllib.request import Request, urlopen
-          from urllib.error import HTTPError, URLError
+          import requests
           recipient = parseaddr(os.environ.get("SHOP_OWNER_EMAIL") or os.environ["SHOP_REPLY_TO"])[1]
           attachments = [{"filename":p.name,"content":base64.b64encode(p.read_bytes()).decode("ascii")}
                          for p in sorted(Path(os.environ["QUOTE_DIR"]).glob("*.csv"))]
+          if len(attachments) != 2:
+              raise SystemExit("Expected both private quote reports")
           payload = {"from":os.environ["SHOP_EMAIL_FROM"],"to":[recipient],
                      "subject":"Peaks and Footprints – private EU print quote audit",
                      "text":"Attached are live supplier quotes for review. No orders placed. Do not publish account-specific costs.",
                      "attachments":attachments}
-          req = Request("https://api.resend.com/emails", data=json.dumps(payload).encode(), method="POST",
-                        headers={"Authorization":"Bearer "+os.environ["RESEND_API_KEY"],"Content-Type":"application/json"})
           try:
-              with urlopen(req,timeout=30) as res:
-                  if res.status not in (200,201,202): raise SystemExit("Private report email not accepted")
-          except (HTTPError, URLError):
-              raise SystemExit("Private report email failed; no quote content logged") from None
+              res = requests.post("https://api.resend.com/emails", json=payload, timeout=60,
+                                  headers={"Authorization":"Bearer "+os.environ["RESEND_API_KEY"]})
+          except requests.RequestException:
+              raise SystemExit("Private report email failed: network error; no quote content logged") from None
+          if not res.ok:
+              raise SystemExit(f"Private report email failed: HTTP {res.status_code}; no quote content logged")
+          try:
+              if not res.json().get("id"):
+                  raise ValueError()
+          except (ValueError, AttributeError):
+              raise SystemExit("Email service did not confirm acceptance") from None
           print("Private report email accepted. No orders submitted.")
           PY
