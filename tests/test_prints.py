@@ -221,3 +221,29 @@ def test_context_multicolour_render(tmp_path, monkeypatch):
     result=prints.make(spec,tmp_path)
     assert result["buildings"]==2
     assert all(__import__("pathlib").Path(p).stat().st_size>0 for p in result["files"])
+
+def test_gingerbread_landmark_render_and_missing_details(tmp_path):
+    from pyproj import Transformer
+    from maps import annotations
+    import matplotlib.pyplot as plt
+
+    base = dict(v=1, lat=53.793, lon=-1.751, name="Bradford", title="Bradford",
+                paper="A1", width_km=3, theme="gingerbread", source="osm")
+    a = dict(lat=base["lat"], lon=base["lon"], label="City Hall", style="building", position="auto")
+    spec = prints.spec_from_recipe(dict(base, annotation_count=1, annotations=[a]))
+    assert spec.annotations == [a]
+    with pytest.raises(ValueError, match="Missing landmark"):
+        prints.spec_from_recipe(dict(base, annotation_count=1))
+    x, y = Transformer.from_crs(4326, 3857, always_xy=True).transform(a["lon"], a["lat"])
+    buildings = gpd.GeoDataFrame(geometry=[box(x-20,y-20,x+20,y+20)], crs=3857)
+    bounds = (x-1000,y-1000,x+1000,y+1000)
+    fig, ax = plt.subplots()
+    annotations.draw(ax, spec.annotations, buildings, bounds, 500, 700, 70, "#8D512D", "#FFFCF5")
+    assert any(t.get_text()=="City Hall" for t in ax.texts)
+    assert len(ax.collections)==1
+    plt.close(fig)
+    for extension in ("png","pdf"):
+        path = prints.draw(spec, buildings, bounds, "osm", tmp_path/f"bradford.{extension}", dpi=30, vector=extension=="pdf")
+        assert path.stat().st_size > 1000
+    with pytest.raises(ValueError, match="outside print"):
+        annotations.draw(ax,[dict(a,lat=55)],buildings,bounds,500,700,70,"#8D512D","#FFFCF5")
