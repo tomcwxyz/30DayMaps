@@ -598,3 +598,14 @@ def test_shipped_peaks_order_deletes_its_check_crops_too():
     deleted = [p for c, a in log if c == "del" for p in a]
     assert "orders/pi_3Abcdefgh12345678-print.png" in deleted
     assert {f"orders/pi_3Abcdefgh12345678-check-{n}.png" for n in ("list", "title", "labels")} <= set(deleted)
+
+def test_annotation_sidecar_is_restored_and_missing_data_blocks_fulfilment():
+    s = session()
+    design = dict(json.loads(RECIPE), annotation_count=1)
+    a = dict(lat=54.97, lon=-1.61, label="City Hall", style="label", position="auto")
+    s["metadata"]["recipe"] = json.dumps(design)
+    with pytest.raises(fulfil.FulfilError, match="landmark"):
+        fulfil.order_from_session(s)
+    s["metadata"]["annotations"] = json.dumps([a])
+    order = fulfil.order_from_session(s)
+    assert json.loads(order.recipe)["annotations"] == [a]
