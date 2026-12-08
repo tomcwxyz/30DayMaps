@@ -4,9 +4,10 @@ import csv
 import io
 import json
 import os
+import time
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
-from urllib.error import HTTPError
+from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -17,8 +18,17 @@ def request(url, key, payload=None, method=None):
     req = Request(url, data=data, method=method, headers={
         "X-API-Key": key, "Content-Type": "application/json"
     })
-    with urlopen(req, timeout=30) as response:
-        return json.load(response)
+    for attempt in range(3):
+        try:
+            with urlopen(req, timeout=30) as response:
+                return json.load(response)
+        except HTTPError as error:
+            if error.code not in (408, 429, 500, 502, 503, 504) or attempt == 2:
+                raise
+        except (TimeoutError, URLError, ConnectionError):
+            if attempt == 2:
+                raise
+        time.sleep(2 ** attempt)
 
 
 def valid_cost(value):
@@ -45,6 +55,8 @@ def report(shop, key, env, countries):
                 if error.code in (401, 403):
                     raise SystemExit(f"Prodigi authentication failed (HTTP {error.code})") from None
                 catalogue[sku] = {"error": error.code}
+            except (TimeoutError, URLError, ConnectionError):
+                catalogue[sku] = {"error": "network timeout"}
         product = catalogue[sku]
         dimensions = json.dumps(product.get("productDimensions", {}), separators=(",", ":"))
         for country in countries:
@@ -73,6 +85,8 @@ def report(shop, key, env, countries):
                 if error.code in (401, 403):
                     raise SystemExit(f"Prodigi authentication failed (HTTP {error.code})") from None
                 writer.writerow(row + [""] * 5 + [dimensions, f"quote HTTP {error.code}"])
+            except (TimeoutError, URLError, ConnectionError):
+                writer.writerow(row + [""] * 5 + [dimensions, "hold: network timeout"])
     return out.getvalue()
 
 
@@ -83,9 +97,18 @@ def main():
     parser.add_argument("--all-eu", action="store_true")
     parser.add_argument("--uk-only", action="store_true", help="Audit UK only")
     parser.add_argument("--output", required=True)
-    parser.add_argument("--shop", choices=["peaks", "footprints"], default="footprints")
+    parser.add_argument("--shop", choices=["peaks", "footprints", "both"], default="footprints")
     args = parser.parse_args()
-    shop = json.loads((ROOT / "web" / args.shop / "shop.json").read_text())
+    brands = ["footprints", "peaks"] if args.shop == "both" else [args.shop]
+    shop = json.loads((ROOT / "web" / brands[0] / "shop.json").read_text())
+    for brand in brands[1:]:
+        other = json.loads((ROOT / "web" / brand / "shop.json").read_text())
+        if set(shop["eu"]["candidate_countries"]) != set(other["eu"]["candidate_countries"]):
+            raise SystemExit("Shop country lists differ; audit separately")
+        for paper, info in other["sizes"].items():
+            if paper in shop["sizes"] and shop["sizes"][paper]["prodigi_sku"] != info["prodigi_sku"]:
+                raise SystemExit("Shared paper uses different supplier SKUs; audit separately")
+            shop["sizes"][paper] = info
     countries = ["GB"] if args.uk_only else (["GB", *shop["eu"]["candidate_countries"]] if args.all_eu else args.countries)
     if not set(countries) <= {"GB", *shop["eu"]["candidate_countries"]}:
         parser.error("Only UK and EU countries are supported")
