@@ -2,6 +2,13 @@
   "_help": "Same rules as web/footprints/shop.json. Prices are in pence; a size with price null is not for sale as a print. Panoramas come in two 3:1 sheets that fit standard panoramic frames: pano75 (25 × 75 cm, Prodigi 10 × 30 in) and pano90 (30 × 90 cm, Prodigi 12 × 36 in). site is where the order emails and download links point. email.from_name replaces the display name in SHOP_EMAIL_FROM for this shop's emails (same address).",
   "site": "https://peaks.tomcw.xyz",
   "currency": "gbp",
+  "eu": {
+    "enabled": false,
+    "candidate_countries": ["AT","BE","BG","HR","CY","CZ","DK","EE","FI","FR","DE","GR","HU","IE","IT","LV","LT","LU","MT","NL","PL","PT","RO","SK","SI","ES","SE"],
+    "countries": [],
+    "prices": {},
+    "shipping": {"label": "EU delivery", "price": null}
+  },
   "countries": [
     "GB"
   ],
