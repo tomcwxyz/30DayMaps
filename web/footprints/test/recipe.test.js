@@ -69,7 +69,7 @@ test("district tiles skip empty space even when the print rectangle exceeds the 
 
 test("new colours and context survive checkout, older recipes stay clipped",()=>{
   const T = require("../lib/themes");
-  assert.equal(Object.keys(T.themes).length,22);
+  assert.equal(Object.keys(T.themes).length,26);
   assert.deepStrictEqual([T.band(74),T.band(75),T.band(249),T.band(250)],[0,1,1,2]);
   for(const theme of Object.keys(T.themes)){
     const r=validateRecipe({...good,theme,boundary:"E08000032",context:true,outline:true,width_km:32});
@@ -99,5 +99,41 @@ test("seasonal gingerbread palettes remain selectable and checkout-safe",()=>{
     const r=validateRecipe({...good,theme,name:"n".repeat(60),title:"t".repeat(60),subtitle:"s".repeat(140),kicker:"k".repeat(40)});
     assert.equal(r.theme,theme);
     assert.ok(JSON.stringify(r).length<=500);
+  }
+});
+
+test("landmarks keep WGS84 position, survive size changes and reject off-map or malformed designs",()=>{
+  const MA=require("../lib/annotations");
+  const a={lat:53.793,lon:-1.751,label:"City Hall",style:"building",position:"auto"};
+  const design={...good,lat:53.793,lon:-1.751,paper:"A1",orient:"portrait",theme:"gingerbread",annotations:[a]};
+  assert.equal(validateRecipe(design).annotation_count,1);
+  assert.equal(validateRecipe({...design,paper:"A3"}).annotation_count,1);
+  assert.throws(()=>validateRecipe({...design,annotations:[{...a,lat:55}]}),/outside/);
+  assert.throws(()=>validateRecipe({...design,annotations:[a,a,a,a]}),/three/);
+  assert.throws(()=>MA.validate([{...a,lat:null}]),/location/);
+  assert.throws(()=>MA.validate([{...a,label:" "}]),/characters/);
+  const p=MA.inverse(53.793,-1.751,120,-90);
+  const [x,y]=MA.offset(53.793,-1.751,p.lat,p.lon);
+  assert.ok(Math.abs(x-120)<1e-6 && Math.abs(y+90)<1e-6);
+});
+test("building selection respects courtyard holes and chooses the smallest containing footprint",()=>{
+  const MA=require("../lib/annotations");
+  const outer=[[0,0],[0,10],[10,10],[10,0],[0,0]];
+  const hole=[[3,3],[7,3],[7,7],[3,7],[3,3]];
+  const small=[[0,0],[0,2],[2,2],[2,0],[0,0]];
+  assert.equal(MA.buildingAt([outer,hole],5,5),null);
+  assert.deepEqual(MA.buildingAt([outer,hole,small],1,1),[small]);
+});
+test("Christmas palettes and separate annotation colours validate",()=>{
+  const MA=require("../lib/annotations"), {themes}=require("../lib/themes");
+  const a={lat:good.lat,lon:good.lon,label:"Home",style:"heart",position:"above",text_colour:"#a52736",icon_colour:"#234b37"};
+  assert.equal(MA.validate([a])[0].text_colour,"#A52736");
+  assert.equal(MA.validate([a])[0].icon_colour,"#234B37");
+  assert.throws(()=>MA.validate([{...a,text_colour:"red"}]),/colour/);
+  assert.throws(()=>MA.validate([{...a,icon_colour:123}]),/colour/);
+  for(const theme of ["christmas","holly","winter","candycane"]){
+    assert.equal(themes[theme].group,"Seasonal");
+    assert.equal(themes[theme].bands.length,3);
+    assert.equal(validateRecipe({...good,theme,annotations:[a]}).theme,theme);
   }
 });

@@ -182,6 +182,54 @@
     "muted": "#F0D8B9",
     "label": "Icing on Gingerbread",
     "group": "Seasonal"
+  },
+  "christmas": {
+    "ink": "#234B37",
+    "bg": "#FFF6E4",
+    "muted": "#74644E",
+    "label": "Christmas",
+    "group": "Seasonal",
+    "bands": [
+      "#487454",
+      "#A52E38",
+      "#B38336"
+    ]
+  },
+  "holly": {
+    "ink": "#F9EFDA",
+    "bg": "#163D30",
+    "muted": "#C1C9A5",
+    "label": "Holly & Berries",
+    "group": "Seasonal",
+    "bands": [
+      "#F4E6C5",
+      "#D3A24E",
+      "#DE676A"
+    ]
+  },
+  "winter": {
+    "ink": "#EAF4F8",
+    "bg": "#233B58",
+    "muted": "#A9BED0",
+    "label": "Winter Wonderland",
+    "group": "Seasonal",
+    "bands": [
+      "#B1CBDD",
+      "#EAF4F8",
+      "#D5B77B"
+    ]
+  },
+  "candycane": {
+    "ink": "#A52736",
+    "bg": "#FFFAF0",
+    "muted": "#8B5C5F",
+    "label": "Candy Cane",
+    "group": "Seasonal",
+    "bands": [
+      "#D9858B",
+      "#C64A55",
+      "#A52736"
+    ]
   }
 };
   const thresholds = [75,250]; // square metres, net polygon area

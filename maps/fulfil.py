@@ -184,6 +184,22 @@ def order_from_session(s: dict) -> Order:
     if product == "digital" and not email:
         raise FulfilError("This order has no email address")
     meta = s.get("metadata") or {}
+    if shop_name(meta) == "footprints":
+        design = json.loads(recipe)
+        if design.get("annotation_count") or meta.get("annotations"):
+            try:
+                count = design.get("annotation_count")
+                if type(count) is not int or not 1 <= count <= 3:
+                    raise ValueError("Invalid landmark count")
+                design["annotations"] = (json.loads(meta["annotations"]) if "annotations" in meta
+                                         else [json.loads(meta[f"annotation_{i}"]) for i in range(count)])
+                from maps.annotations import validate
+                design["annotations"] = validate(design["annotations"])
+                if len(design["annotations"]) != count:
+                    raise ValueError("Landmark count mismatch")
+            except (KeyError, TypeError, ValueError) as err:
+                raise FulfilError("Missing or invalid landmark details; do not print") from err
+            recipe = json.dumps(design, ensure_ascii=False)
     route, i = [], 0
     while meta.get(f"route_{i}"):
         route.append(meta[f"route_{i}"])

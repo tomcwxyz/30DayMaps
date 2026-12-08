@@ -179,7 +179,7 @@ def test_palette_parity_and_context_recipe():
     js = (Path(__file__).resolve().parents[1] / "web/footprints/lib/themes.js").read_text()
     browser = json.loads(js.split("const themes = ", 1)[1].split(";\n", 1)[0])
     assert browser == PALETTES
-    assert len(PALETTES) == 22
+    assert len(PALETTES) == 26
     assert [band(i) for i in (74,75,249,250)] == [0,1,1,2]
     spec = prints.spec_from_recipe({"v":1,"lat":53.85,"lon":-1.88,
         "name":"Bradford","title":"Bradford District","paper":"A1","width_km":32,
@@ -221,3 +221,51 @@ def test_context_multicolour_render(tmp_path, monkeypatch):
     result=prints.make(spec,tmp_path)
     assert result["buildings"]==2
     assert all(__import__("pathlib").Path(p).stat().st_size>0 for p in result["files"])
+
+def test_gingerbread_landmark_render_and_missing_details(tmp_path):
+    from pyproj import Transformer
+    from maps import annotations
+    import matplotlib.pyplot as plt
+
+    base = dict(v=1, lat=53.793, lon=-1.751, name="Bradford", title="Bradford",
+                paper="A1", width_km=3, theme="gingerbread", source="osm")
+    a = dict(lat=base["lat"], lon=base["lon"], label="City Hall", style="building", position="auto")
+    spec = prints.spec_from_recipe(dict(base, annotation_count=1, annotations=[a]))
+    assert spec.annotations == [a]
+    with pytest.raises(ValueError, match="Missing landmark"):
+        prints.spec_from_recipe(dict(base, annotation_count=1))
+    x, y = Transformer.from_crs(4326, 3857, always_xy=True).transform(a["lon"], a["lat"])
+    buildings = gpd.GeoDataFrame(geometry=[box(x-20,y-20,x+20,y+20)], crs=3857)
+    bounds = (x-1000,y-1000,x+1000,y+1000)
+    fig, ax = plt.subplots()
+    annotations.draw(ax, spec.annotations, buildings, bounds, 500, 700, 70, "#8D512D", "#FFFCF5")
+    assert any(t.get_text()=="City Hall" for t in ax.texts)
+    assert len(ax.collections)==1
+    plt.close(fig)
+    for extension in ("png","pdf"):
+        path = prints.draw(spec, buildings, bounds, "osm", tmp_path/f"bradford.{extension}", dpi=30, vector=extension=="pdf")
+        assert path.stat().st_size > 1000
+    with pytest.raises(ValueError, match="outside print"):
+        annotations.draw(ax,[dict(a,lat=55)],buildings,bounds,500,700,70,"#8D512D","#FFFCF5")
+
+def test_christmas_palettes_and_independent_landmark_ink():
+    from maps import annotations
+    import matplotlib.pyplot as plt
+    from pyproj import Transformer
+
+    for theme in ("christmas", "holly", "winter", "candycane"):
+        assert prints.PALETTES[theme]["group"] == "Seasonal"
+        assert len(prints.PALETTES[theme]["bands"]) == 3
+    a = dict(lat=53.793, lon=-1.751, label="City Hall", style="heart", position="auto",
+             text_colour="#a52736", icon_colour="#234b37")
+    a = annotations.validate([a])[0]
+    assert a["text_colour"] == "#A52736"
+    with pytest.raises(ValueError, match="colour"):
+        annotations.validate([dict(a, icon_colour="red")])
+    x, y = Transformer.from_crs(4326, 3857, always_xy=True).transform(a["lon"], a["lat"])
+    buildings = gpd.GeoDataFrame(geometry=[box(x-20,y-20,x+20,y+20)], crs=3857)
+    fig, ax = plt.subplots()
+    annotations.draw(ax,[a],buildings,(x-1000,y-1000,x+1000,y+1000),500,700,70,"#8D512D","#FFF6E7")
+    assert next(t for t in ax.texts if t.get_text()=="City Hall").get_color()=="#A52736"
+    assert next(t for t in ax.texts if t.get_text()=="♥").get_color()=="#234B37"
+    plt.close(fig)
