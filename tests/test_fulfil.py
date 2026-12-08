@@ -609,3 +609,15 @@ def test_annotation_sidecar_is_restored_and_missing_data_blocks_fulfilment():
     s["metadata"]["annotations"] = json.dumps([a])
     order = fulfil.order_from_session(s)
     assert json.loads(order.recipe)["annotations"] == [a]
+
+def test_split_annotation_metadata_preserves_independent_colours():
+    s = session()
+    s["metadata"]["recipe"] = json.dumps(dict(json.loads(RECIPE), annotation_count=3))
+    a = dict(lat=54.97, lon=-1.61, label="Home", style="heart", position="auto",
+             text_colour="#A52736", icon_colour="#234B37")
+    for i in range(3):
+        s["metadata"][f"annotation_{i}"] = json.dumps(a)
+    assert json.loads(fulfil.order_from_session(s).recipe)["annotations"] == [a]*3
+    del s["metadata"]["annotation_2"]
+    with pytest.raises(fulfil.FulfilError, match="landmark"):
+        fulfil.order_from_session(s)
