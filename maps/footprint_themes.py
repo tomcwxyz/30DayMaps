@@ -159,6 +159,25 @@ PALETTES = {
       "#ED907B",
       "#87CAD0"
     ]
+  },
+  "gingerbread": {
+    "ink": "#8D512D",
+    "bg": "#FFF6E7",
+    "muted": "#815B3D",
+    "label": "Gingerbread & Icing",
+    "group": "Seasonal",
+    "bands": [
+      "#C99157",
+      "#B77943",
+      "#8D512D"
+    ]
+  },
+  "icing": {
+    "ink": "#FFFCF5",
+    "bg": "#8D512D",
+    "muted": "#F0D8B9",
+    "label": "Icing on Gingerbread",
+    "group": "Seasonal"
   }
 }
 AREA_THRESHOLDS = (75, 250)
