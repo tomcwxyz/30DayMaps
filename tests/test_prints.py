@@ -179,7 +179,7 @@ def test_palette_parity_and_context_recipe():
     js = (Path(__file__).resolve().parents[1] / "web/footprints/lib/themes.js").read_text()
     browser = json.loads(js.split("const themes = ", 1)[1].split(";\n", 1)[0])
     assert browser == PALETTES
-    assert len(PALETTES) == 22
+    assert len(PALETTES) == 26
     assert [band(i) for i in (74,75,249,250)] == [0,1,1,2]
     spec = prints.spec_from_recipe({"v":1,"lat":53.85,"lon":-1.88,
         "name":"Bradford","title":"Bradford District","paper":"A1","width_km":32,
