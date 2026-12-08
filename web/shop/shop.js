@@ -11,21 +11,29 @@ function euMarket(shop) {
       eu.countries.some(c => !EU_COUNTRIES.has(c)) ||
       !Number.isInteger(eu.shipping?.price) || eu.shipping.price < 0 ||
       typeof eu.shipping.label !== "string" || !eu.shipping.label.trim()) return null;
-  const sizes = {};
-  for (const [key, price] of Object.entries(eu.prices || {})) {
-    const s = shop.sizes?.[key];
-    if (s?.prodigi_sku && Number.isInteger(s.price) && s.price > 0 &&
-        Number.isInteger(price) && price > 0) sizes[key] = { label: s.label, price };
+  const markets = {};
+  for (const country of [...new Set(eu.countries)]) {
+    const sizes = {};
+    // Never fall back to another country's prices.
+    for (const [key, price] of Object.entries(eu.prices_by_country?.[country] || {})) {
+      const s = shop.sizes?.[key];
+      if (s?.prodigi_sku && Number.isInteger(s.price) && s.price > 0 &&
+          Number.isInteger(price) && price > 0) sizes[key] = { label: s.label, price };
+    }
+    if (Object.keys(sizes).length) markets[country] = {
+      currency: "eur", countries: [country], sizes,
+      shipping: { label: eu.shipping.label, price: eu.shipping.price }
+    };
   }
-  return Object.keys(sizes).length ? { currency: "eur", countries: [...new Set(eu.countries)],
-    sizes, shipping: { label: eu.shipping.label, price: eu.shipping.price } } : null;
+  const countries = Object.keys(markets);
+  return countries.length ? { countries, markets } : null;
 }
 
 function printMarket(shop, country) {
   if (country == null) return { ...shop, countries: shop.countries };
   if (typeof country !== "string") return null;
   if (shop.countries.includes(country)) return { ...shop, countries: [country] };
-  if (shop.eu?.countries.includes(country)) return { ...shop.eu, countries: [country] };
+  if (shop.eu?.countries.includes(country)) return shop.eu.markets[country];
   return null;
 }
 
