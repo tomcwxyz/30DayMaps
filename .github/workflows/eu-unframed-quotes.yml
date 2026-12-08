@@ -9,7 +9,7 @@ permissions:
 jobs:
   audit:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -39,8 +39,7 @@ jobs:
           if not recipient or not parseaddr(recipient)[1]:
               raise SystemExit("Missing configured shop owner email")
           PY
-          python -m maps.unframed_quotes --shop footprints --env live --all-eu --output "$private_dir/footprints-eu.csv"
-          python -m maps.unframed_quotes --shop peaks --env live --all-eu --output "$private_dir/peaks-eu.csv"
+          python -m maps.unframed_quotes --shop both --env live --all-eu --output "$private_dir/peaks-footprints-eu.csv"
           python - <<'PY'
           import base64, json, os
           from pathlib import Path
@@ -49,8 +48,8 @@ jobs:
           recipient = parseaddr(os.environ.get("SHOP_OWNER_EMAIL") or os.environ["SHOP_REPLY_TO"])[1]
           attachments = [{"filename":p.name,"content":base64.b64encode(p.read_bytes()).decode("ascii")}
                          for p in sorted(Path(os.environ["QUOTE_DIR"]).glob("*.csv"))]
-          if len(attachments) != 2:
-              raise SystemExit("Expected both private quote reports")
+          if len(attachments) != 1:
+              raise SystemExit("Expected combined private quote report")
           payload = {"from":os.environ["SHOP_EMAIL_FROM"],"to":[recipient],
                      "subject":"Peaks and Footprints – private EU print quote audit",
                      "text":"Attached are live supplier quotes for review. No orders placed. Do not publish account-specific costs.",
