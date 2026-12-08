@@ -69,7 +69,7 @@ test("district tiles skip empty space even when the print rectangle exceeds the 
 
 test("new colours and context survive checkout, older recipes stay clipped",()=>{
   const T = require("../lib/themes");
-  assert.equal(Object.keys(T.themes).length,22);
+  assert.equal(Object.keys(T.themes).length,26);
   assert.deepStrictEqual([T.band(74),T.band(75),T.band(249),T.band(250)],[0,1,1,2]);
   for(const theme of Object.keys(T.themes)){
     const r=validateRecipe({...good,theme,boundary:"E08000032",context:true,outline:true,width_km:32});
@@ -123,4 +123,17 @@ test("building selection respects courtyard holes and chooses the smallest conta
   const small=[[0,0],[0,2],[2,2],[2,0],[0,0]];
   assert.equal(MA.buildingAt([outer,hole],5,5),null);
   assert.deepEqual(MA.buildingAt([outer,hole,small],1,1),[small]);
+});
+test("Christmas palettes and separate annotation colours validate",()=>{
+  const MA=require("../lib/annotations"), {themes}=require("../lib/themes");
+  const a={lat:good.lat,lon:good.lon,label:"Home",style:"heart",position:"above",text_colour:"#a52736",icon_colour:"#234b37"};
+  assert.equal(MA.validate([a])[0].text_colour,"#A52736");
+  assert.equal(MA.validate([a])[0].icon_colour,"#234B37");
+  assert.throws(()=>MA.validate([{...a,text_colour:"red"}]),/colour/);
+  assert.throws(()=>MA.validate([{...a,icon_colour:123}]),/colour/);
+  for(const theme of ["christmas","holly","winter","candycane"]){
+    assert.equal(themes[theme].group,"Seasonal");
+    assert.equal(themes[theme].bands.length,3);
+    assert.equal(validateRecipe({...good,theme,annotations:[a]}).theme,theme);
+  }
 });
