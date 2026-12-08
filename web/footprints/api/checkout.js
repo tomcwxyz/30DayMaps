@@ -9,8 +9,12 @@ module.exports = makeCheckout({
   order(body) {
     const recipe = validateRecipe(body.recipe);
     const annotations = validateAnnotations(body.recipe.annotations);
-    const sessionMetadata = annotations.length ? { annotations: JSON.stringify(annotations) } : {};
-    if(sessionMetadata.annotations && sessionMetadata.annotations.length>500)throw Error("Landmark labels are too long");
+    const sessionMetadata = {};
+    if (annotations.length) {
+      const json = JSON.stringify(annotations);
+      if (json.length <= 500) sessionMetadata.annotations = json;
+      else annotations.forEach((a,i)=>{sessionMetadata["annotation_"+i] = JSON.stringify(a);});
+    }
     return { recipe, place: recipe.name, paper: recipe.paper, sessionMetadata };
   },
   printName: r => `Footprints print: ${r.title}`,
