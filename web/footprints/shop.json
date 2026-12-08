@@ -1,6 +1,13 @@
 {
   "_help": "Prices are in pence. A size with price null is not for sale. Set your own prices from your print company's base cost plus postage plus margin. prodigi_sku is the Prodigi product code for that size, from the Prodigi product catalogue; every size you sell needs one. digital is the emailed high-resolution file, sold for any size; set its price to null to stop selling it.",
   "currency": "gbp",
+  "eu": {
+    "enabled": false,
+    "candidate_countries": ["AT","BE","BG","HR","CY","CZ","DK","EE","FI","FR","DE","GR","HU","IE","IT","LV","LT","LU","MT","NL","PL","PT","RO","SK","SI","ES","SE"],
+    "countries": [],
+    "prices": {},
+    "shipping": {"label": "EU delivery", "price": null}
+  },
   "countries": ["GB"],
   "sizes": {
     "A4": {"label": "A4 print, unframed, matte art paper", "price": 2200, "prodigi_sku": "GLOBAL-FAP-A4"},
