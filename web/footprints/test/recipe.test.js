@@ -118,9 +118,9 @@ test("landmarks keep WGS84 position, survive size changes and reject off-map or 
 });
 test("building selection respects courtyard holes and chooses the smallest containing footprint",()=>{
   const MA=require("../lib/annotations");
-  const outer=[[0,0],[10,0],[10,10],[0,10],[0,0]];
-  const hole=[[3,3],[3,7],[7,7],[7,3],[3,3]];
-  const small=[[0,0],[2,0],[2,2],[0,2],[0,0]];
+  const outer=[[0,0],[0,10],[10,10],[10,0],[0,0]];
+  const hole=[[3,3],[7,3],[7,7],[3,7],[3,3]];
+  const small=[[0,0],[0,2],[2,2],[2,0],[0,0]];
   assert.equal(MA.buildingAt([outer,hole],5,5),null);
   assert.deepEqual(MA.buildingAt([outer,hole,small],1,1),[small]);
 });
