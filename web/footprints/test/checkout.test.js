@@ -77,3 +77,13 @@ test("a digital-only shop is open and offers no printed sizes", async () => {
   assert.deepStrictEqual(r.body.sizes, {});
   assert.deepStrictEqual(r.body.digital, { label: "Digital file by email", price: 500, linkDays: 30 });
 });
+
+test("landmarks travel in separate Stripe metadata without changing the price",async()=>{
+  writeShop();const sent=stripe(),r=res();
+  const annotations=[{lat:recipe.lat,lon:recipe.lon,label:"City Hall",style:"label",position:"auto"}];
+  await checkout({method:"POST",body:{recipe:{...recipe,annotations},product:"digital"},headers:{}},r);
+  assert.equal(r.statusCode,200);
+  assert.equal(JSON.parse(sent[0]["metadata[recipe]"]).annotation_count,1);
+  assert.deepStrictEqual(JSON.parse(sent[0]["metadata[annotations]"]),annotations);
+  assert.equal(sent[0]["line_items[0][price_data][unit_amount]"],"500");
+});
