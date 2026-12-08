@@ -22,3 +22,7 @@ Uses the existing v4 catalogue and quote endpoints. Each one-copy Standard quote
 - Before approving a real EU order, review the latest Prodigi quote for that SKU/destination and confirm local origin and margin; the supplier may reroute. Country and currency are checked against the paid session; existing approval controls must remain enabled.
 
 Reference: https://www.prodigi.com/print-api/docs/v4/
+
+## Private pricing review
+
+Use `python -m maps.eu_price_review --help` to calculate a conservative minimum delivered EUR price from the live quote CSV. Supply the proposed country and paper allowlists, the maximum applicable retail VAT rate (as a fraction), payment percentage and fixed charge in EUR, EUR equivalent of the £1 donation, target contribution margin (as a share of net sales), and rounding step. Do not use illustrative rates as actual tax/fee advice. The review holds any size without a verified local live quote for every selected country and uses the highest delivered cost. It does not publish wholesale costs or change the shop. If charging delivery separately, the sum of print and delivery prices must meet the minimum delivered price.
