@@ -2,7 +2,7 @@
 // one Stripe metadata value (500 characters). A GPX route travels separately, as an
 // encoded polyline split across up to ROUTE_CHUNKS metadata values.
 "use strict";
-const { decode } = require("../lib/polyline.js");
+const { decode, ROUTE_MAX_POINTS } = require("../lib/polyline.js");
 
 const PAPERS = ["A4", "A3", "A2", "A1", "50x70", "square"];
 const PANOS = ["pano75", "pano90"];
@@ -12,7 +12,7 @@ const STYLES = ["poster", "contours", "ridgelines", "skyline", "panorama"];
 const DIRS = ["S", "SW", "W", "NW", "N", "NE", "E", "SE"];
 const LIMITS = { name: 60, region: 40, title: 60, subtitle: 140, runner: 40, time: 12 };
 const MAX_JSON = 500;
-const ROUTE_CHUNK = 480, ROUTE_CHUNKS = 40, ROUTE_MAX_POINTS = 5000, ROUTE_MAX_KM = 150;
+const ROUTE_CHUNK = 480, ROUTE_CHUNKS = 40, ROUTE_MAX_KM = 150;
 
 function cleanText(value, max) {
   if (value == null) return "";

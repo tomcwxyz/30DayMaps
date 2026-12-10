@@ -73,6 +73,26 @@ test("fit thins a route until it fits", () => {
   assert.ok(f.encoded.length <= 19200 && f.points.length < long.length);
 });
 
+test("UTMB: a renamed long preset fits both limits and can open checkout", async () => {
+  const gpx = fs.readFileSync(path.join(__dirname, "../routes/utmb.gpx"), "utf8");
+  const points = Array.from(gpx.matchAll(/<trkpt\s+lat="([^"]+)"\s+lon="([^"]+)"/g), m => [Number(m[1]), Number(m[2])]);
+  assert.ok(points.length > P.ROUTE_MAX_POINTS);
+  const old = P.fit(points, 19200, Infinity);
+  assert.ok(old.points.length > P.ROUTE_MAX_POINTS, "fixture reproduces the former checkout failure");
+  const fitted = P.fit(points, 19200);
+  assert.ok(fitted.points.length <= P.ROUTE_MAX_POINTS);
+  assert.ok(fitted.encoded.length <= 19200);
+  assert.deepStrictEqual(P.decode(fitted.encoded).length, fitted.points.length);
+  const sent = stripe(), r = res();
+  const recipe = { ...base, place: "", name: "UTMB", region: "", title: "Tour du Mont Blanc",
+    subtitle: "Around Mont Blanc from Chamonix", lat: 45.875, lon: 6.91, round: "utmb", route: fitted.points.length };
+  await checkout({ method: "POST", body: { recipe, route: fitted.encoded, product: "print" }, headers: {} }, r);
+  assert.strictEqual(r.statusCode, 200, JSON.stringify(r.body));
+  assert.match(sent[0]["line_items[0][price_data][product_data][name]"], /Tour du Mont Blanc/);
+  const chunks = Object.keys(sent[0]).filter(k => /^metadata\[route_\d+\]$/.test(k)).sort((a, b) => +a.match(/\d+/)[0] - +b.match(/\d+/)[0]);
+  assert.strictEqual(chunks.map(k => sent[0][k]).join(""), fitted.encoded);
+});
+
 test("recipe: clean, bounded, and checked for the style", () => {
   const r = validateRecipe(base);
   assert.strictEqual(r.labels, 1); assert.strictEqual(r.place, "helvellyn");

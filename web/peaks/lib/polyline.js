@@ -43,15 +43,16 @@
     }
     return points.filter((_, i) => keep[i]);
   }
-  // Thinnest faithful version that encodes to at most maxChars.
-  function fit(points, maxChars) {
+  // The least simplified version that fits both checkout metadata and point limits.
+  const ROUTE_MAX_POINTS = 5000;
+  function fit(points, maxChars, maxPoints = ROUTE_MAX_POINTS) {
     for (let tol = 1; tol < 2000; tol *= 1.5) {
       const s = simplify(points, tol), e = encode(s);
-      if (e.length <= maxChars) return { points: s, encoded: e, tolerance: tol };
+      if (e.length <= maxChars && s.length <= maxPoints) return { points: s, encoded: e, tolerance: tol };
     }
     throw new Error("That route is too long to print");
   }
-  const api = { encode, decode, simplify, fit };
+  const api = { encode, decode, simplify, fit, ROUTE_MAX_POINTS };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.Polyline = api;
 })(typeof window !== "undefined" ? window : globalThis);
