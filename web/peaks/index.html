@@ -523,7 +523,7 @@ function parseGPX(text, name) {
 
 const ROUTE_CHARS = 480 * 40;   // what api/_recipe.js accepts
 
-function prepareRoute(r) {
+function prepareRoute(r, savedEncoded = null) {
   let pts = r.raw;
   // distances along the route
   const dist = [0];
@@ -531,15 +531,15 @@ function prepareRoute(r) {
     const [x, y] = T.toXY(pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1]);
     dist.push(dist[i - 1] + Math.hypot(x, y));
   }
-  if ($("trim").checked && dist[dist.length - 1] > 1500) {
+  if (!savedEncoded && $("trim").checked && dist[dist.length - 1] > 1500) {
     const total = dist[dist.length - 1];
     const keep = dist.map((d, i) => d >= 250 && d <= total - 250 ? i : -1).filter(i => i >= 0);
     pts = keep.map(i => pts[i]);
   }
   // The route as it will be ordered: thinned to fit in the order, rounded to about a metre.
-  const fitted = Polyline.fit(pts, ROUTE_CHARS);
-  pts = Polyline.decode(fitted.encoded);
-  r.encoded = fitted.encoded;
+  // Paid orders already carry the exact route chosen by the customer.
+  r.encoded = savedEncoded || Polyline.fit(pts, ROUTE_CHARS).encoded;
+  pts = Polyline.decode(r.encoded);
   let s = 90, n = -90, w = 180, e = -180;
   for (const [la, lo] of pts) { s = Math.min(s, la); n = Math.max(n, la); w = Math.min(w, lo); e = Math.max(e, lo); }
   return Object.assign(r, { pts, bbox: { lat: (s + n) / 2, lon: (w + e) / 2 } });
@@ -1125,7 +1125,7 @@ async function applyRecipe(rc, encodedRoute) {
     r.ready = rc.round || "";
     const meta = r.ready && (PLACES.routes || []).find(x => x.slug === r.ready);
     r.stops = meta && meta.stops || null; r.stopsLabel = meta && meta.stops_label || "summits";
-    state.route = r; prepareRoute(r); r.high = r.pts[0];
+    state.route = r; prepareRoute(r, encodedRoute); r.high = r.pts[0];
     state.place = { lat: r.bbox.lat, lon: r.bbox.lon, name: rc.name, region: "" };
   } else {
     const a = rc.place && PLACES.areas.find(x => x.slug === rc.place);
