@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://peaks.tomcw.xyz/</loc><lastmod>2026-11-08</lastmod></url>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+  <url><loc>https://peaks.tomcw.xyz/</loc><image:image><image:loc>https://peaks.tomcw.xyz/og.jpg</image:loc></image:image></url>
+  <url><loc>https://peaks.tomcw.xyz/collections/bob-graham-round-prints.html</loc><image:image><image:loc>https://peaks.tomcw.xyz/og.jpg</image:loc></image:image></url>
+  <url><loc>https://peaks.tomcw.xyz/collections/tour-du-mont-blanc-prints.html</loc><image:image><image:loc>https://peaks.tomcw.xyz/og.jpg</image:loc></image:image></url>
+  <url><loc>https://peaks.tomcw.xyz/collections/lake-district-mountain-art.html</loc><image:image><image:loc>https://peaks.tomcw.xyz/og.jpg</image:loc></image:image></url>
+  <url><loc>https://peaks.tomcw.xyz/collections/personalised-ultramarathon-gifts.html</loc><image:image><image:loc>https://peaks.tomcw.xyz/og.jpg</image:loc></image:image></url>
 </urlset>

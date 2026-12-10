@@ -3,6 +3,7 @@
   "private": true,
   "description": "Footprints print maker: static page plus Vercel functions in api/",
   "dependencies": {
-    "@vercel/blob": "2.8.1"
+    "@vercel/blob": "2.8.1",
+    "@resvg/resvg-wasm": "2.6.2"
   }
 }

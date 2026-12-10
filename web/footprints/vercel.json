@@ -10,30 +10,60 @@
     "api/studio-thumbnail.js": {
       "maxDuration": 60,
       "includeFiles": "cities/**"
+    },
+    "api/studio-og.js": {
+      "maxDuration": 60,
+      "includeFiles": "{cities/**,node_modules/@resvg/resvg-wasm/index_bg.wasm}"
     }
   },
-  "headers": [
+  "routes": [
     {
-      "source": "/cities/(.*)",
-      "headers": [
-        {
-          "key": "Cache-Control",
-          "value": "public, max-age=86400, stale-while-revalidate=604800"
-        }
-      ]
-    }
-  ],
-  "redirects": [
-    {
-      "source": "/",
+      "src": "^/$",
       "has": [
         {
           "type": "host",
-          "value": "footprints.studio.tomcw.xyz"
+          "value": "footprints\\.studio\\.tomcw\\.xyz"
         }
       ],
-      "destination": "/studio.html",
-      "permanent": false
+      "dest": "/studio.html"
+    },
+    {
+      "src": "^/robots\\.txt$",
+      "has": [
+        {
+          "type": "host",
+          "value": "footprints\\.studio\\.tomcw\\.xyz"
+        }
+      ],
+      "dest": "/studio-robots.txt"
+    },
+    {
+      "src": "^/sitemap\\.xml$",
+      "has": [
+        {
+          "type": "host",
+          "value": "footprints\\.studio\\.tomcw\\.xyz"
+        }
+      ],
+      "dest": "/studio-sitemap.xml"
+    },
+    {
+      "src": "^/studio-og\\.png$",
+      "dest": "/api/studio-og"
+    },
+    {
+      "src": "^/studio-examples/(venice|paris|amsterdam|barcelona)\\.svg$",
+      "dest": "/api/studio-thumbnail?city=$1"
+    },
+    {
+      "src": "^/cities/(.*)$",
+      "headers": {
+        "Cache-Control": "public, max-age=86400, stale-while-revalidate=604800"
+      },
+      "continue": true
+    },
+    {
+      "handle": "filesystem"
     }
   ]
 }
