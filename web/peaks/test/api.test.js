@@ -93,6 +93,31 @@ test("UTMB: a renamed long preset fits both limits and can open checkout", async
   assert.strictEqual(chunks.map(k => sent[0][k]).join(""), fitted.encoded);
 });
 
+test("Tour du Mont Blanc: distinct walking preset, closed route and checkout", async () => {
+  const places = JSON.parse(fs.readFileSync(path.join(__dirname, "../places.json"), "utf8"));
+  const preset = places.routes.find(x => x.slug === "tour-du-mont-blanc");
+  assert.ok(preset);
+  assert.strictEqual(preset.title, "Tour du Mont Blanc");
+  const gpx = fs.readFileSync(path.join(__dirname, "../routes/tour-du-mont-blanc.gpx"), "utf8");
+  const points = Array.from(gpx.matchAll(/<trkpt\s+lat="([^"]+)"\s+lon="([^"]+)"/g), m => [Number(m[1]), Number(m[2])]);
+  assert.ok(points.length > P.ROUTE_MAX_POINTS);
+  assert.deepStrictEqual(points[0], points.at(-1));
+  assert.notStrictEqual(gpx, fs.readFileSync(path.join(__dirname, "../routes/utmb.gpx"), "utf8"));
+  const fitted = P.fit(points, 19200);
+  assert.ok(fitted.points.length <= P.ROUTE_MAX_POINTS);
+  assert.ok(fitted.encoded.length <= 19200);
+  const recipe = { ...base, place: "", name: preset.name, region: "", title: preset.title, subtitle: preset.subtitle,
+    lat: 45.875, lon: 6.91, round: preset.slug, route: fitted.points.length };
+  for (const product of ["print", "digital"]) {
+    const sent = stripe(), r = res();
+    await checkout({ method: "POST", body: { recipe, route: fitted.encoded, product }, headers: {} }, r);
+    assert.strictEqual(r.statusCode, 200, JSON.stringify(r.body));
+    assert.match(sent[0]["line_items[0][price_data][product_data][name]"], /Tour du Mont Blanc/);
+    const chunks = Object.keys(sent[0]).filter(k => /^metadata\[route_\d+\]$/.test(k)).sort((a, b) => +a.match(/\d+/)[0] - +b.match(/\d+/)[0]);
+    assert.strictEqual(chunks.map(k => sent[0][k]).join(""), fitted.encoded);
+  }
+});
+
 test("recipe: clean, bounded, and checked for the style", () => {
   const r = validateRecipe(base);
   assert.strictEqual(r.labels, 1); assert.strictEqual(r.place, "helvellyn");

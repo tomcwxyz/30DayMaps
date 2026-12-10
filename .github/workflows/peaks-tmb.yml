@@ -1,0 +1,29 @@
+name: Import TMB hiking route
+on:
+  push:
+    branches: [feat/peaks-tour-du-mont-blanc]
+    paths: [maps/peaks_tmb.py, .github/workflows/peaks-tmb.yml]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m maps.peaks_tmb
+      - run: node --test web/peaks/test/*.test.js
+      - name: Commit validated route and preset
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add maps/peak_places.json web/peaks/places.json web/peaks/routes/tour-du-mont-blanc.gpx
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Peaks: add main Tour du Mont Blanc walking circuit"
+          git push

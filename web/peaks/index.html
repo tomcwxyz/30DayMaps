@@ -212,7 +212,7 @@ button.order { min-height: 48px; padding: 12px 22px; font-size: 16px; flex: 0 1 
       </div>
       <div class="results" id="results" aria-live="polite"></div>
       <div class="rounds" id="roundsRow" hidden>
-        <span class="hint">Famous rounds and races</span>
+        <span class="hint">Famous walks, rounds and races</span>
         <div class="chips" id="rounds" aria-label="Ready-made routes"></div>
       </div>
       <div class="gpx">
@@ -265,8 +265,8 @@ button.order { min-height: 48px; padding: 12px 22px; font-size: 16px; flex: 0 1 
       <label for="subtitle">Subtitle<input type="text" id="subtitle" value="" maxlength="140"></label>
       <label class="check"><input type="checkbox" id="details" checked> Small print line (heights, scale, view)</label>
       <div class="run" id="runSet" hidden>
-        <span class="hint">Your run (all optional)</span>
-        <label for="runner">Runner<input type="text" id="runner" maxlength="40" placeholder="Your name"></label>
+        <span class="hint">Your walk or run (all optional)</span>
+        <label for="runner">Name<input type="text" id="runner" maxlength="40" placeholder="Your name"></label>
         <div class="row">
           <label for="runDate">Date<input type="date" id="runDate"></label>
           <label for="runTime">Time<input type="text" id="runTime" maxlength="12" placeholder="23:41:07" inputmode="numeric"></label>
@@ -719,7 +719,7 @@ async function compose(run, draft) {
     if (id !== runId) return;
     const W = wordsNow(details);
     D.caption(D.layout(pw, ph, kind, W), items, th, W);
-    if (state.route && state.route.ready) creditText += "  ·  route along OpenStreetMap paths, routed by BRouter";
+    if (state.route && state.route.ready) creditText += state.route.ready === "tour-du-mont-blanc" ? "  ·  route © OpenStreetMap contributors" : "  ·  route along OpenStreetMap paths, routed by BRouter";
     if (lidar) creditText += "  ·  LiDAR © Environment Agency, Open Government Licence";
     D.credit(L, items, th, creditText);
     if (draft && run.full) return;
