@@ -337,7 +337,8 @@ button.order { min-height: 48px; padding: 12px 22px; font-size: 16px; flex: 0 1 
     <button type="button" class="primary" id="barOrder" tabindex="-1">Order</button>
   </div>
 
-  <section class="print-family" aria-label="Explore our other print collections"><h2>More ways to remember a place</h2><p><a href="https://footprints.tomcw.xyz/">Footprints — personalised building map prints</a></p><p><a href="https://footprints.studio.tomcw.xyz/">Footprints Studio — architectural art from real building shapes</a></p></section>
+  <section class="print-family" aria-label="Print ideas"><h2>Explore print ideas</h2><p><a href="https://peaks.tomcw.xyz/collections/bob-graham-round-prints.html">Personalised Bob Graham Round prints</a></p><p><a href="https://peaks.tomcw.xyz/collections/tour-du-mont-blanc-prints.html">Tour du Mont Blanc route prints</a></p><p><a href="https://peaks.tomcw.xyz/collections/lake-district-mountain-art.html">Lake District mountain art and contour prints</a></p><p><a href="https://peaks.tomcw.xyz/collections/personalised-ultramarathon-gifts.html">Personalised ultramarathon gifts and route prints</a></p></section>
+<section class="print-family" aria-label="Explore our other print collections"><h2>More ways to remember a place</h2><p><a href="https://footprints.tomcw.xyz/">Footprints — personalised building map prints</a></p><p><a href="https://footprints.studio.tomcw.xyz/">Footprints Studio — architectural art from real building shapes</a></p></section>
   <p class="credit">Elevation from <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">Mapzen/Tilezen Terrain Tiles</a> on AWS Open Data (SRTM, EU-DEM, UK Environment Agency LiDAR and others), with the Environment Agency's 2 m LiDAR (Open Government Licence) for close views of a few places; summit names © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors via Overpass; search by Nominatim. Skylines allow for the curve of the earth and normal refraction. The credit line on each print is required by the data licences.</p>
 </div>
 
@@ -1244,7 +1245,9 @@ PeaksApp.ready = (async () => {
   if (params.get("style") && STYLES[params.get("style")]) state.style = params.get("style");
   for (const b of $("styles").children) b.setAttribute("aria-pressed", String(b.dataset.style === state.style));
   if (state.style === "skyline") $("orient").value = "landscape";
-  choosePlace({ lat: start.lat, lon: start.lon, name: start.title, region: start.region, area: start, names: start.names });
+  const routeSlug = params.get("route");
+  if ((PLACES.routes || []).some(r => r.slug === routeSlug)) await loadRound(routeSlug);
+  else choosePlace({ lat: start.lat, lon: start.lon, name: start.title, region: start.region, area: start, names: start.names });
 })();
 </script>
 </body>

@@ -52,7 +52,7 @@
       "dest": "/api/studio-og"
     },
     {
-      "src": "^/studio-examples/(venice|paris|amsterdam)\\.svg$",
+      "src": "^/studio-examples/(venice|paris|amsterdam|barcelona)\\.svg$",
       "dest": "/api/studio-thumbnail?city=$1"
     },
     {

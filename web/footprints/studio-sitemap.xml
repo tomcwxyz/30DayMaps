@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url><loc>https://footprints.studio.tomcw.xyz/</loc><image:image><image:loc>https://footprints.studio.tomcw.xyz/studio-og.png</image:loc></image:image><image:image><image:loc>https://footprints.studio.tomcw.xyz/studio-examples/venice.svg</image:loc></image:image><image:image><image:loc>https://footprints.studio.tomcw.xyz/studio-examples/paris.svg</image:loc></image:image><image:image><image:loc>https://footprints.studio.tomcw.xyz/studio-examples/amsterdam.svg</image:loc></image:image></url>
+  <url><loc>https://footprints.studio.tomcw.xyz/studio-collections/barcelona-architectural-art.html</loc><image:image><image:loc>https://footprints.studio.tomcw.xyz/studio-examples/barcelona.svg</image:loc></image:image></url>
 </urlset>
