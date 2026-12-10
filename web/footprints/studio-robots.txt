@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /api/studio-thumbnail
+Disallow: /api/
+
+Sitemap: https://footprints.studio.tomcw.xyz/sitemap.xml

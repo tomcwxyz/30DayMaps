@@ -20,34 +20,30 @@ if (location.hostname === "footprints.tomcw.xyz") {
 
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Footprints: every building, nothing else. Map prints of any place</title>
-<meta name="description" content="Make a map print of anywhere in the world, drawn as its buildings and nothing else. Pick a city or search any town or street, add your own words, and order it printed and posted, or as a high-resolution file.">
+<title>Custom building map prints &amp; personalised city maps | Footprints</title>
+<meta name="description" content="Make a personalised map print of a city, town or street anywhere in the world, drawn from real building footprints. Choose colours and words, then order a print or digital file.">
 <link rel="canonical" href="https://footprints.tomcw.xyz/">
-<link rel="icon" href="favicon.svg" type="image/svg+xml">
-<meta name="theme-color" content="#2E6B5A">
+<meta name="robots" content="index, follow, max-image-preview:large">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Footprints">
 <meta property="og:url" content="https://footprints.tomcw.xyz/">
-<meta property="og:title" content="Footprints: every building, nothing else">
-<meta property="og:description" content="Map prints of any place in the world, drawn as its buildings and nothing else. Add your own words, then have it printed and posted, or get a high-resolution file.">
+<meta property="og:title" content="Custom building map prints &amp; personalised city maps | Footprints">
+<meta property="og:description" content="Make a personalised map print of a city, town or street anywhere in the world, drawn from real building footprints. Choose colours and words, then order a print or digital file.">
 <meta property="og:image" content="https://footprints.tomcw.xyz/og.jpg">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Three map prints of Venice, Newcastle and Gateshead, and Paris, each showing every building and nothing else">
+<meta property="og:image:alt" content="Three building footprint map prints of Venice, Newcastle and Gateshead, and Paris.">
 <meta property="og:locale" content="en_GB">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Footprints: every building, nothing else">
-<meta name="twitter:description" content="Map prints of any place in the world, drawn as its buildings and nothing else. Printed and posted, or as a high-resolution file.">
+<meta name="twitter:title" content="Custom building map prints &amp; personalised city maps | Footprints">
+<meta name="twitter:description" content="Make a personalised map print of a city, town or street anywhere in the world, drawn from real building footprints. Choose colours and words, then order a print or digital file.">
 <meta name="twitter:image" content="https://footprints.tomcw.xyz/og.jpg">
-<meta name="twitter:image:alt" content="Three map prints of Venice, Newcastle and Gateshead, and Paris, each showing every building and nothing else">
-<script type="application/ld+json">
-{"@context": "https://schema.org", "@type": "WebApplication", "name": "Footprints",
- "url": "https://footprints.tomcw.xyz/", "image": "https://footprints.tomcw.xyz/og.jpg",
- "description": "Map prints of any place in the world, drawn as its buildings and nothing else, from OpenStreetMap data.",
- "applicationCategory": "DesignApplication", "operatingSystem": "Any", "inLanguage": "en-GB",
- "author": {"@type": "Person", "name": "Tom Campbell Watson", "url": "https://tomcw.xyz/"}}
-</script>
+<meta name="twitter:image:alt" content="Three building footprint map prints of Venice, Newcastle and Gateshead, and Paris.">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://footprints.tomcw.xyz/#site","url":"https://footprints.tomcw.xyz/","name":"Footprints","inLanguage":"en-GB","publisher":{"@type":"Person","@id":"https://tomcw.xyz/#person","name":"Tom Campbell Watson","url":"https://tomcw.xyz/"},"description":"Make a personalised map print of a city, town or street anywhere in the world, drawn from real building footprints. Choose colours and words, then order a print or digital file."},{"@type":"WebPage","@id":"https://footprints.tomcw.xyz/#page","url":"https://footprints.tomcw.xyz/","name":"Custom building map prints & personalised city maps | Footprints","description":"Make a personalised map print of a city, town or street anywhere in the world, drawn from real building footprints. Choose colours and words, then order a print or digital file.","isPartOf":{"@id":"https://footprints.tomcw.xyz/#site"},"primaryImageOfPage":{"@type":"ImageObject","url":"https://footprints.tomcw.xyz/og.jpg","width":1200,"height":630,"caption":"Three building footprint map prints of Venice, Newcastle and Gateshead, and Paris."},"relatedLink":["https://footprints.studio.tomcw.xyz/","https://peaks.tomcw.xyz/"],"inLanguage":"en-GB","mainEntity":{"@id":"https://footprints.tomcw.xyz/#app"}},{"@type":"WebApplication","@id":"https://footprints.tomcw.xyz/#app","name":"Footprints","url":"https://footprints.tomcw.xyz/","image":"https://footprints.tomcw.xyz/og.jpg","description":"Make a personalised map print of a city, town or street anywhere in the world, drawn from real building footprints. Choose colours and words, then order a print or digital file.","applicationCategory":"DesignApplication","operatingSystem":"Any","inLanguage":"en-GB","author":{"@type":"Person","@id":"https://tomcw.xyz/#person","name":"Tom Campbell Watson","url":"https://tomcw.xyz/"}}]}</script>
+
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#2E6B5A">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap">
@@ -192,6 +188,8 @@ input[type=range] { width: 100%; accent-color: var(--accent); }
 .family-nav a { color: inherit; text-decoration: none; text-underline-offset: 5px; }
 .family-nav a[aria-current="page"], .family-nav a:hover { color: var(--accent); text-decoration: underline; }
 .family-nav a:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+
+.print-family{grid-column:1/-1;border-top:1px solid var(--line);padding:16px 0;color:var(--fg);font-size:14px}.print-family h2{font-size:17px;margin:0 0 6px}.print-family p{margin:4px 0}.print-family a{color:inherit;text-underline-offset:3px}
 </style>
 </head>
 <body>
@@ -199,7 +197,7 @@ input[type=range] { width: 100%; accent-color: var(--accent); }
   <header class="top">
     <nav class="family-nav" aria-label="Our print collections">
       <a href="./" aria-current="page">Footprints</a>
-      <a href="https://footprints.studio.tomcw.xyz/">Studio</a>
+      <a href="https://footprints.studio.tomcw.xyz/">Footprints Studio</a>
       <a href="https://peaks.tomcw.xyz/">Peaks</a>
     </nav>
     <div class="brand">
@@ -309,6 +307,7 @@ input[type=range] { width: 100%; accent-color: var(--accent); }
   </aside>
 
   <footer class="foot">
+<section class="print-family" aria-label="Explore our other print collections"><h2>More ways to remember a place</h2><p><a href="https://footprints.studio.tomcw.xyz/">Footprints Studio — architectural art from real building shapes</a></p><p><a href="https://peaks.tomcw.xyz/">Peaks — mountain, contour and GPX route prints</a></p></section>
   <p class="credit">Buildings from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (ODbL), via <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">© OpenMapTiles</a> tiles served by <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a>; search by Nominatim. The credit line on each print is required by the licence. Big areas can take a minute to load.</p>
   <p class="credit">Made in the North East of England by <a href="https://tomcw.xyz/" target="_blank" rel="noopener">Tom Campbell Watson</a>.</p>
   </footer>
