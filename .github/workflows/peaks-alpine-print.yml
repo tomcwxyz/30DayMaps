@@ -1,0 +1,29 @@
+name: Peaks alpine print fulfilment
+on:
+  push:
+    branches: [test/peaks-alpine-print-fulfilment]
+    paths: [tests/peaks_alpine_print_smoke.py, web/peaks/**, .github/workflows/peaks-alpine-print.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  print:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        route: [utmb, tour-du-mont-blanc]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -e ".[sight,test]" playwright && python -m playwright install --with-deps chromium
+      - run: python -u tests/peaks_alpine_print_smoke.py ${{ matrix.route }} alpine-print
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: alpine-print-${{ matrix.route }}
+          path: alpine-print
+          retention-days: 14
