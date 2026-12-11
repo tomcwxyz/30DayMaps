@@ -319,6 +319,9 @@ def _render(renderer, order: Order, out: Path, kinds, min_long_px=None) -> dict[
 
 PREVIEW_HOURS = 7 * 24   # signed preview link saved on the payment for checking before approval
 PRODIGI_HOURS = 72        # signed print-file link given to Prodigi when the order is sent
+PRINT_RETENTION_DAYS = 90   # from first observed shipment, not order placement
+PREVIEW_RETENTION_DAYS = 365
+ARCHIVE_SCAN_DAYS = PREVIEW_RETENTION_DAYS + 45
 
 
 def signed_url(uploader, pathname: str, hours: int) -> str:
@@ -431,6 +434,43 @@ def received_email(title: str, paper: str, name: str = "", shop: dict | None = N
          "If you have any questions in the meantime, just reply. It comes straight to me."),
     ], signoff, site, _copy(shop)["brand"])
     return subject, text, html
+
+
+def customer_preview_email(title: str, paper: str, preview_url: str, name: str = "",
+                           shop: dict | None = None) -> tuple[str, str, str]:
+    """A record of the customer's artwork, not a request for approval."""
+    signoff, site = _voice(shop)
+    subject = f"Your print preview: {title}"[:150]
+    text, html = _letter(first_name(name), [
+        (f"Here's the artwork for your order, \"{title}\" ({paper}).",
+         f"Here's the artwork for your order, <strong>{_esc(title)}</strong> ({_esc(paper)})."),
+        (f"View your print preview (temporary link):\n{preview_url}",
+         f'<a href="{_esc(preview_url)}"><img src="{_esc(preview_url)}" alt="Your print preview" '
+         'style="width:100%;max-width:480px;border:1px solid #ddd"></a>'
+         f'<br><a href="{_esc(preview_url)}">Open your print preview</a>'),
+        ("Your order is going ahead as normal; you don't need to approve anything. "
+         "If something looks wrong, please reply as soon as possible and I'll help.",
+         "Your order is going ahead as normal; you don't need to approve anything. "
+         "If something looks wrong, please reply as soon as possible and I'll help."),
+    ], signoff, site, _copy(shop)["brand"])
+    return subject, text, html
+
+
+def notify_customer_preview(http, key, order, shop, uploader, preview_url=None):
+    """Best-effort, idempotent customer notification; never delays printing."""
+    if not order.email or order.metadata.get("email_preview"):
+        return
+    try:
+        if not preview_url:
+            path = order.metadata.get("print_preview_path") or f"orders/{order.pi_id}-preview.png"
+            preview_url = signed_url(uploader, path, PREVIEW_HOURS)
+        recipe = json.loads(order.recipe)
+        if notify(http, key, order.pi_id, order.email, "email_preview",
+                  customer_preview_email(recipe.get("title") or "your map", _paper_label(recipe, shop),
+                                         preview_url, order.name, shop), shop):
+            print(f"{ref(order.pi_id)}: artwork preview emailed to customer")
+    except (FulfilError, requests.RequestException):
+        print(f"{ref(order.pi_id)}: customer preview notification failed; printing continues")
 
 
 def shipped_email(title: str, tracking: str, name: str = "", shop: dict | None = None) -> tuple[str, str, str]:
@@ -565,18 +605,22 @@ def prepare(session_id: str, *, http=requests, key=None, uploader=blob, renderer
             print(f"{ref(order.pi_id)}: order confirmation emailed")
     if order.metadata.get("print_file"):
         print(f"{ref(order.pi_id)}: print file already made; waiting for approval")
+        notify_customer_preview(http, key, order, shop, uploader)
         return "submit"
     try:
         with tempfile.TemporaryDirectory() as tmp:
             kinds = ("print", "web", "check") if order.shop in CHECK_SHOPS else ("print", "web")
             files = _render(renderer, order, Path(tmp), kinds)
+            with Path(files["print"]).open("rb") as artwork:
+                print_sha256 = hashlib.file_digest(artwork, "sha256").hexdigest()
             print_path = uploader("put", str(files["print"]), f"orders/{order.pi_id}-print.png")["pathname"]
             preview_path = uploader("put", str(files["web"]), f"orders/{order.pi_id}-preview.png")["pathname"]
             preview_url = signed_url(uploader, preview_path, PREVIEW_HOURS)
-            checks = []
+            checks, check_paths = [], []
             for f in files.get("check") or []:
                 name = Path(f).stem.removeprefix("check-")
                 path = uploader("put", str(f), check_path(order.pi_id, name))["pathname"]
+                check_paths.append(path)
                 checks.append((name, signed_url(uploader, path, PREVIEW_HOURS)))
     except FulfilError:
         raise
@@ -585,8 +629,12 @@ def prepare(session_id: str, *, http=requests, key=None, uploader=blob, renderer
         detail = next((l for l in detail if l.strip() and not l.lstrip().startswith(("at ", "Call log", "-"))), "")[:240]
         raise FulfilError(f"Rendering the print failed ({type(e).__name__}{': ' + detail if detail else ''})") from None
     stripe_set_metadata(http, key, order.pi_id, {
-        "print_status": "awaiting approval", "print_file": print_path, "print_preview": preview_url, "print_error": ""})
+        "print_status": "awaiting approval", "print_file": print_path, "print_preview": preview_url,
+        "print_preview_path": preview_path, "print_sha256": print_sha256,
+        "print_render_ref": os.environ.get("GITHUB_SHA", ""),
+        "print_check_paths": json.dumps(check_paths, separators=(",", ":")), "print_error": ""})
     print(f"{ref(order.pi_id)}: print rendered and stored; preview link saved on the payment in Stripe")
+    notify_customer_preview(http, key, order, shop, uploader, preview_url)
     owner = os.environ.get("SHOP_OWNER_EMAIL") or os.environ.get("SHOP_REPLY_TO")
     if owner and not order.metadata.get("email_owner"):
         recipe = json.loads(order.recipe)
@@ -656,14 +704,40 @@ def submit(session_id: str, *, http=requests, key=None, prodigi_key=None, shop=N
         stripe_set_metadata(http, key, order.pi_id, {"print_status": "Prodigi refused the order", "print_error": detail})
         raise FulfilError(f"Prodigi refused the order (HTTP {r.status_code}, {outcome}); details saved on the payment in Stripe")
     stripe_set_metadata(http, key, order.pi_id, {"prodigi_order": prodigi_id, "print_status": "sent to print",
+                                                 "print_sku": payload["items"][0]["sku"],
+                                                 "print_shipping_method": payload["shippingMethod"],
                                                  "print_error": ""})
     print(f"{ref(order.pi_id)}: sent to Prodigi ({body.get('outcome', 'created')})")
     return prodigi_id
 
 
+def expire_print_archive(http, key, pid, meta, uploader, now):
+    """Delete private artwork only after its retention period; retain provenance on Stripe."""
+    if not (meta.get("print_file") or meta.get("print_preview_path")):
+        return
+    if not meta.get("print_shipped_at"):
+        # Legacy shipped orders with retained files: start the clock conservatively.
+        stripe_set_metadata(http, key, pid, {"print_shipped_at": int(now)})
+        return
+    try:
+        age_days = (now - int(meta["print_shipped_at"])) / 86400
+    except (TypeError, ValueError):
+        raise FulfilError("Invalid print archive shipment date")
+    if age_days >= PRINT_RETENTION_DAYS and meta.get("print_file"):
+        checks = json.loads(meta.get("print_check_paths") or "[]")
+        paths = [meta["print_file"], *checks]
+        uploader("del", *paths)
+        stripe_set_metadata(http, key, pid, {"print_file": "", "print_check_paths": "",
+                                             "print_file_expired_at": int(now)})
+    if age_days >= PREVIEW_RETENTION_DAYS and meta.get("print_preview_path"):
+        uploader("del", meta["print_preview_path"])
+        stripe_set_metadata(http, key, pid, {"print_preview_path": "", "print_preview": "",
+                                             "print_preview_expired_at": int(now)})
+
+
 def status(*, http=requests, key=None, prodigi_key=None, uploader=blob, shop=None, now=None,
            days: int = 45) -> dict:
-    """Check recent orders. Records tracking on the payment and deletes shipped print files."""
+    """Check recent orders and expire retained artwork only after its retention period."""
     key = key or os.environ["STRIPE_SECRET_KEY"]
     prodigi_key = prodigi_key or os.environ.get("PRODIGI_API_KEY")
     now = now or time.time()
@@ -678,7 +752,7 @@ def status(*, http=requests, key=None, prodigi_key=None, uploader=blob, shop=Non
     notes = []
     for name in (["footprints"] if shop else SHOP_FILES):
         notes += [p if shop else f"{name}: {p}" for p in config_problems(shop_for(name))]
-    params = {"limit": 100, "created[gte]": int(now - days * 86400), "expand[]": "data.payment_intent"}
+    params = {"limit": 100, "created[gte]": int(now - max(days, ARCHIVE_SCAN_DAYS) * 86400), "expand[]": "data.payment_intent"}
     while True:
         page = stripe_get(http, key, "/checkout/sessions", params=params)
         for s in page.get("data", []):
@@ -694,7 +768,13 @@ def status(*, http=requests, key=None, prodigi_key=None, uploader=blob, shop=Non
                 continue
             link_days = int((sh.get("digital") or {}).get("link_days") or 30)
             age_h = (now - int(s.get("created") or now)) / 3600
+            if age_h > days * 24 and (s.get("metadata") or {}).get("product") != "digital":
+                if meta.get("print_status") == "shipped":
+                    expire_print_archive(http, key, pid, meta, uploader, now)
+                continue
             if (s.get("metadata") or {}).get("product") == "digital":
+                if age_h > days * 24 and not meta.get("digital_png") and not meta.get("digital_pdf"):
+                    continue
                 if meta.get("digital_sent"):
                     counts["digital emailed"] += 1
                     old = [meta[k] for k in ("digital_png", "digital_pdf") if meta.get(k)]
@@ -707,6 +787,7 @@ def status(*, http=requests, key=None, prodigi_key=None, uploader=blob, shop=Non
                     notes.append(f"{ref(pid)}: digital file not emailed (see the payment in Stripe)")
                 continue
             if meta.get("print_status") == "shipped":
+                expire_print_archive(http, key, pid, meta, uploader, now)
                 counts["shipped"] += 1
                 continue
             if not meta.get("prodigi_order"):
@@ -732,16 +813,12 @@ def status(*, http=requests, key=None, prodigi_key=None, uploader=blob, shop=Non
             tracking = [sh.get("tracking", {}).get("url") for sh in o.get("shipments") or []
                         if sh.get("status") == "Shipped" and (sh.get("tracking") or {}).get("url")]
             if tracking:
-                stripe_set_metadata(http, key, pid, {"print_status": "shipped", "tracking": tracking[0]})
+                stripe_set_metadata(http, key, pid, {"print_status": "shipped", "tracking": tracking[0],
+                                                     "print_shipped_at": int(now)})
                 if not meta.get("email_shipped"):
                     title = json.loads(s["metadata"]["recipe"]).get("title") or "your map"
                     notify(http, key, pid, (s.get("customer_details") or {}).get("email"), "email_shipped",
                            shipped_email(title, tracking[0], customer_name(s), sh), sh)
-                checks = [check_path(pid, n) for n in CHECK_NAMES] if (s.get("metadata") or {}).get("shop") in CHECK_SHOPS else []
-                old = [meta["print_file"], f"orders/{pid}-preview.png"] + checks if meta.get("print_file") else []
-                if old:
-                    uploader("del", *old)
-                    stripe_set_metadata(http, key, pid, {"print_file": "", "print_preview": ""})
                 counts["shipped"] += 1
             elif issues or stage == "Cancelled":
                 counts["needs attention"] += 1
