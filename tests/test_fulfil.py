@@ -91,6 +91,8 @@ def test_prepare_renders_stores_and_records_on_the_payment(capsys):
     meta = http.calls[-1][2]["data"]
     assert meta["metadata[print_status]"] == "awaiting approval"
     assert meta["metadata[print_file]"] == "orders/pi_3Abcdefgh12345678-print.png"   # private path, not a link
+    assert meta["metadata[print_preview_path]"] == "orders/pi_3Abcdefgh12345678-preview.png"
+    assert meta["metadata[print_sha256]"] == __import__("hashlib").sha256(b"file").hexdigest()
     assert meta["metadata[print_preview"+"]"].startswith("https://blob.example/orders/") and "168h" in meta["metadata[print_preview]"]
     out = capsys.readouterr().out
     assert not any(p in out for p in PERSONAL)
@@ -170,7 +172,7 @@ def test_incomplete_address_is_refused():
         fulfil.recipient({"name": "Jo", "address": {"line1": "1 Road", "country": "GB"}}, None)
 
 
-def test_status_records_tracking_and_deletes_shipped_files():
+def test_status_records_tracking_and_retains_shipped_files():
     shipped = session({"prodigi_order": "ord_1", "print_file": "orders/pi_3Abcdefgh12345678-print.png",
                        "print_preview": "https://blob.example/p"})
     waiting = session({"print_file": "orders/g.png", "print_status": "awaiting approval"}, created=1_000_000 - 3 * 86400)
@@ -182,9 +184,10 @@ def test_status_records_tracking_and_deletes_shipped_files():
     up, log = uploads()
     result = fulfil.status(http=http, key="sk", prodigi_key="pk", uploader=up, shop=SHOP, now=1_000_000 + 3600)
     assert result["counts"]["shipped"] == 1 and result["counts"]["awaiting approval"] == 1
-    assert log == [("del", ("orders/pi_3Abcdefgh12345678-print.png", "orders/pi_3Abcdefgh12345678-preview.png"))]
+    assert log == []
     posted = [c[2]["data"] for c in http.calls if c[0] == "POST"]
-    assert posted[0] == {"metadata[print_status]": "shipped", "metadata[tracking]": "https://track.example/1"}
+    assert posted[0] == {"metadata[print_status]": "shipped", "metadata[tracking]": "https://track.example/1",
+                         "metadata[print_shipped_at]": "1003600"}
     assert any("over 48 hours" in n for n in result["notes"])  # the waiting order is 3 days old
 
 
@@ -352,7 +355,11 @@ def test_print_order_gets_a_confirmation_email_once(monkeypatch, capsys):
     up, _ = uploads()
     assert fulfil.prepare("cs_test_a1b2c3d4e5f6g7h8", http=http, key="sk", uploader=up,
                           renderer=fake_render, shop=SHOP) == "submit"
-    assert len(sent) == 1 and sent[0]["json"]["to"] == ["jo@example.com"]
+    assert len(sent) == 2 and all(m["json"]["to"] == ["jo@example.com"] for m in sent)
+    assert sent[1]["json"]["subject"] == "Your print preview: Home"
+    assert "you don\'t need to approve anything" in sent[1]["json"]["text"]
+    assert "preview.png" in sent[1]["json"]["html"]
+    assert sent[1]["headers"]["Idempotency-Key"] == "email_preview-pi_3Abcdefgh12345678"
     assert sent[0]["json"]["subject"].startswith("Thanks for your order")
     assert sent[0]["json"]["text"].startswith("Hi Jo,") and "\nTom\n" in sent[0]["json"]["text"]
     assert sent[0]["headers"]["Idempotency-Key"] == "email_received-pi_3Abcdefgh12345678"
@@ -362,7 +369,7 @@ def test_print_order_gets_a_confirmation_email_once(monkeypatch, capsys):
 
     # a re-run (e.g. after approval was retried) doesn't email again
     sent.clear()
-    http2 = FakeHTTP([("GET", "/checkout/sessions/", 200, session({"email_received": "x", "print_file": "orders/f.png"}))])
+    http2 = FakeHTTP([("GET", "/checkout/sessions/", 200, session({"email_received": "x", "email_preview": "x", "print_file": "orders/f.png"}))])
     fulfil.prepare("cs_test_a1b2c3d4e5f6g7h8", http=http2, key="sk", uploader=up, renderer=fake_render, shop=SHOP)
     assert sent == []
 
@@ -587,7 +594,7 @@ def test_check_crops_cut_the_title_list_and_labels_from_the_print(tmp_path):
     assert sizes["check-labels.png"] == (860, 560)        # an 80 x 50 mm patch around the label nearest the map's middle
 
 
-def test_shipped_peaks_order_deletes_its_check_crops_too():
+def test_shipped_peaks_order_retains_its_check_crops_too():
     shipped = peaks_session({"prodigi_order": "ord_1", "print_file": "orders/pi_3Abcdefgh12345678-print.png"})
     http = FakeHTTP([("GET", "/checkout/sessions", 200, {"data": [shipped], "has_more": False}),
                      ("GET", "/orders/ord_1", 200, {"order": {"status": {"stage": "Complete", "issues": []},
@@ -596,8 +603,7 @@ def test_shipped_peaks_order_deletes_its_check_crops_too():
     up, log = uploads()
     fulfil.status(http=http, key="sk", prodigi_key="pk", uploader=up, shop=SHOP, now=1_000_000 + 3600)
     deleted = [p for c, a in log if c == "del" for p in a]
-    assert "orders/pi_3Abcdefgh12345678-print.png" in deleted
-    assert {f"orders/pi_3Abcdefgh12345678-check-{n}.png" for n in ("list", "title", "labels")} <= set(deleted)
+    assert deleted == []
 
 def test_annotation_sidecar_is_restored_and_missing_data_blocks_fulfilment():
     s = session()
@@ -621,3 +627,47 @@ def test_split_annotation_metadata_preserves_independent_colours():
     del s["metadata"]["annotation_2"]
     with pytest.raises(fulfil.FulfilError, match="landmark"):
         fulfil.order_from_session(s)
+
+
+@pytest.mark.parametrize("age_days, print_expired, preview_expired", [
+    (89, False, False), (90, True, False), (364, True, False), (365, True, True),
+])
+def test_archive_retention_from_shipping_not_purchase(age_days, print_expired, preview_expired):
+    pid = "pi_3Abcdefgh12345678"
+    print_path = f"orders/{pid}-print.png"
+    preview_path = f"orders/{pid}-preview.png"
+    crop = f"orders/{pid}-check-title.png"
+    meta = {"print_status": "shipped", "prodigi_order": "ord_1", "print_file": print_path,
+            "print_preview_path": preview_path, "print_check_paths": json.dumps([crop]),
+            "print_sha256": "a" * 64, "print_shipped_at": "1000000"}
+    http = FakeHTTP([("GET", "/checkout/sessions", 200, {"data": [session(meta, created=900000)], "has_more": False}),
+                     ("POST", "/payment_intents/", 200, {})])
+    up, log = uploads()
+    fulfil.status(http=http, key="sk", prodigi_key="pk", uploader=up, shop=SHOP,
+                  now=1000000 + age_days * 86400)
+    expected = ([("del", (print_path, crop))] if print_expired else []) + ([("del", (preview_path,))] if preview_expired else [])
+    assert log == expected
+    assert not any("metadata[print_sha256]" in c[2].get("data", {}) for c in http.calls)
+
+
+def test_missing_customer_preview_is_retried_without_rerendering(monkeypatch):
+    _mail_env(monkeypatch)
+    sent = []
+    meta = {"email_received": "x", "print_file": "orders/f.png", "print_preview_path": "orders/p.png"}
+    http = FakeHTTP([("GET", "/checkout/sessions/", 200, session(meta)),
+                     ("POST", "api.resend.com/emails", 200, lambda kw: sent.append(kw) or {"id": "e"}),
+                     ("POST", "/payment_intents/", 200, {})])
+    up, log = uploads()
+    assert fulfil.prepare("cs_test_a1b2c3d4e5f6g7h8", http=http, key="sk", uploader=up,
+                          renderer=None, shop=SHOP) == "submit"
+    assert len(sent) == 1 and "orders/p.png" in sent[0]["json"]["text"]
+    assert log == [("sign", ("orders/p.png", "168"))]
+
+
+def test_customer_preview_network_failure_does_not_block_print(monkeypatch):
+    _mail_env(monkeypatch)
+    def unavailable(*a, **k):
+        raise fulfil.requests.ConnectionError("private URL")
+    monkeypatch.setattr(fulfil, "notify", unavailable)
+    order = fulfil.order_from_session(session())
+    fulfil.notify_customer_preview(None, "sk", order, SHOP, uploads()[0], "https://blob.example/p")
