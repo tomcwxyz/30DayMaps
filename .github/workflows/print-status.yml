@@ -1,6 +1,6 @@
 name: Print orders check
-# Daily: records tracking on each payment in Stripe once Prodigi ships it, deletes
-# shipped print files, and fails (so GitHub emails you) if an order needs attention
+# Daily: records tracking on each payment in Stripe once Prodigi ships it, expires
+# private artwork after its retention period, and fails if an order needs attention
 # or has waited more than two days for approval. The summary shows counts only.
 on:
   schedule:
