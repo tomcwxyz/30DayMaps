@@ -456,6 +456,15 @@ def customer_preview_email(title: str, paper: str, preview_url: str, name: str =
     return subject, text, html
 
 
+def preview_from_print(print_path: Path, out: Path) -> Path:
+    """Downsample the actual production PNG, not a separate drawing."""
+    from PIL import Image
+    with Image.open(print_path) as image:
+        image.thumbnail((1600, 1600), Image.Resampling.LANCZOS)
+        image.save(out, format="PNG")
+    return out
+
+
 def notify_customer_preview(http, key, order, shop, uploader, preview_url=None):
     """Best-effort, idempotent customer notification; never delays printing."""
     if not order.email or order.metadata.get("email_preview"):
@@ -614,7 +623,8 @@ def prepare(session_id: str, *, http=requests, key=None, uploader=blob, renderer
             with Path(files["print"]).open("rb") as artwork:
                 print_sha256 = hashlib.file_digest(artwork, "sha256").hexdigest()
             print_path = uploader("put", str(files["print"]), f"orders/{order.pi_id}-print.png")["pathname"]
-            preview_path = uploader("put", str(files["web"]), f"orders/{order.pi_id}-preview.png")["pathname"]
+            preview = preview_from_print(Path(files["print"]), Path(tmp) / "production-preview.png")
+            preview_path = uploader("put", str(preview), f"orders/{order.pi_id}-preview.png")["pathname"]
             preview_url = signed_url(uploader, preview_path, PREVIEW_HOURS)
             checks, check_paths = [], []
             for f in files.get("check") or []:
@@ -717,7 +727,10 @@ def expire_print_archive(http, key, pid, meta, uploader, now):
         return
     if not meta.get("print_shipped_at"):
         # Legacy shipped orders with retained files: start the clock conservatively.
-        stripe_set_metadata(http, key, pid, {"print_shipped_at": int(now)})
+        updates = {"print_shipped_at": int(now)}
+        if meta.get("print_file") and not meta.get("print_preview_path"):
+            updates["print_preview_path"] = f"orders/{pid}-preview.png"
+        stripe_set_metadata(http, key, pid, updates)
         return
     try:
         age_days = (now - int(meta["print_shipped_at"])) / 86400
@@ -773,7 +786,7 @@ def status(*, http=requests, key=None, prodigi_key=None, uploader=blob, shop=Non
                     expire_print_archive(http, key, pid, meta, uploader, now)
                 continue
             if (s.get("metadata") or {}).get("product") == "digital":
-                if age_h > days * 24 and not meta.get("digital_png") and not meta.get("digital_pdf"):
+                if age_h > days * 24:
                     continue
                 if meta.get("digital_sent"):
                     counts["digital emailed"] += 1
