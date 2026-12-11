@@ -9,8 +9,38 @@ import requests
 from maps import fulfil
 
 
-def replace(payment_id, expected_hash, *, http=requests, uploader=fulfil.blob,
-            renderer=fulfil.AUTO):
+def verified_artwork(source_path, expected_hash, out, *, http=requests, uploader=fulfil.blob):
+    """Read the independently checked PNG from private Blob, never from public Actions artifacts."""
+    if not re.fullmatch(r"[A-Za-z0-9_./-]{1,300}\.png", source_path) or ".." in source_path or source_path.startswith("/"):
+        raise fulfil.FulfilError("Enter the private Blob pathname of a PNG")
+    if not re.fullmatch(r"[a-f0-9]{64}", expected_hash):
+        raise fulfil.FulfilError("An independently verified artwork SHA-256 is required")
+    digest = hashlib.sha256()
+    total = 0
+    url = fulfil.signed_url(uploader, source_path, 1)
+    with http.get(url, stream=True, timeout=60) as response:
+        if response.status_code != 200:
+            raise fulfil.FulfilError("Could not read artwork from private Blob")
+        with out.open("wb") as file:
+            for chunk in response.iter_content(1024 * 1024):
+                total += len(chunk)
+                if total > 100 * 1024 * 1024:
+                    raise fulfil.FulfilError("Artwork exceeds 100 MB")
+                digest.update(chunk)
+                file.write(chunk)
+    if digest.hexdigest() != expected_hash:
+        raise fulfil.FulfilError("Artwork checksum differs from verified file; no replacement submitted")
+    from PIL import Image
+    with Image.open(out) as image:
+        if image.format != "PNG":
+            raise fulfil.FulfilError("Artwork is not a PNG")
+        width, height = image.size
+        image.verify()
+    print(f"Verified production PNG: {width} x {height} pixels, SHA-256 {expected_hash}")
+    return out
+
+
+def replace(payment_id, expected_hash, source_path, *, http=requests, uploader=fulfil.blob):
     if not re.fullmatch(r"pi_[A-Za-z0-9]{10,100}", payment_id):
         raise fulfil.FulfilError("Invalid payment ID")
     if not re.fullmatch(r"[a-f0-9]{64}", expected_hash):
@@ -41,12 +71,10 @@ def replace(payment_id, expected_hash, *, http=requests, uploader=fulfil.blob,
     if method not in fulfil.SHIPPING_METHODS:
         raise fulfil.FulfilError("Unknown original shipping method")
     with tempfile.TemporaryDirectory() as tmp:
-        rendered = fulfil._render(renderer, order, Path(tmp), ("print",))
-        with Path(rendered["print"]).open("rb") as file:
-            digest = hashlib.file_digest(file, "sha256").hexdigest()
-        if digest != expected_hash:
-            raise fulfil.FulfilError("Re-render differs from verified artwork; no replacement submitted")
-        path = uploader("put", str(rendered["print"]),
+        artwork = verified_artwork(source_path, expected_hash, Path(tmp) / "verified.png",
+                                   http=http, uploader=uploader)
+        digest = expected_hash
+        path = uploader("put", str(artwork),
                         f"orders/{payment_id}-replacement-1-{digest[:16]}.png")["pathname"]
     payload = fulfil.order_payload(order, items[0]["sku"], method,
                                     fulfil.signed_url(uploader, path, fulfil.PRODIGI_HOURS))
@@ -68,7 +96,12 @@ def replace(payment_id, expected_hash, *, http=requests, uploader=fulfil.blob,
 
 if __name__ == "__main__":
     try:
-        replace(os.environ["ORIGINAL_PAYMENT"], os.environ["EXPECTED_SHA256"])
+        if os.environ.get("REPLACEMENT_MODE") == "verify":
+            with tempfile.TemporaryDirectory() as tmp:
+                verified_artwork(os.environ["ARTWORK_PATH"], os.environ["EXPECTED_SHA256"],
+                                 Path(tmp) / "verified.png")
+        else:
+            replace(os.environ["ORIGINAL_PAYMENT"], os.environ["EXPECTED_SHA256"], os.environ["ARTWORK_PATH"])
     except Exception as error:
         # Public Actions logs must never expose addresses, emails or signed URLs.
         print("Replacement stopped: " + (str(error) if isinstance(error, fulfil.FulfilError)
