@@ -1,6 +1,10 @@
 """Fulfilment against fake Stripe, Prodigi and file storage. No network."""
+import hashlib
+import io
 import json
 from pathlib import Path
+
+from PIL import Image
 
 import pytest
 
@@ -59,8 +63,11 @@ class FakeHTTP:
 def fake_render(recipe, out, kinds, min_long_px=None):
     names = {"print": "x-300dpi.png", "web": "x-web.png", "pdf": "x.pdf"}
     files = {k: Path(out) / names[k] for k in kinds if k != "check"}
-    for f in files.values():
-        f.write_bytes(b"file")
+    for k, f in files.items():
+        if k == "print":
+            Image.new("RGB", (20, 30), "red").save(f)
+        else:
+            f.write_bytes(b"file")
     if "check" in kinds:
         files["check"] = [Path(out) / "check-list.png", Path(out) / "check-title.png"]
         for f in files["check"]:
@@ -92,7 +99,9 @@ def test_prepare_renders_stores_and_records_on_the_payment(capsys):
     assert meta["metadata[print_status]"] == "awaiting approval"
     assert meta["metadata[print_file]"] == "orders/pi_3Abcdefgh12345678-print.png"   # private path, not a link
     assert meta["metadata[print_preview_path]"] == "orders/pi_3Abcdefgh12345678-preview.png"
-    assert meta["metadata[print_sha256]"] == __import__("hashlib").sha256(b"file").hexdigest()
+    expected = io.BytesIO()
+    Image.new("RGB", (20, 30), "red").save(expected, format="PNG")
+    assert meta["metadata[print_sha256]"] == hashlib.sha256(expected.getvalue()).hexdigest()
     assert meta["metadata[print_preview"+"]"].startswith("https://blob.example/orders/") and "168h" in meta["metadata[print_preview]"]
     out = capsys.readouterr().out
     assert not any(p in out for p in PERSONAL)
@@ -671,3 +680,14 @@ def test_customer_preview_network_failure_does_not_block_print(monkeypatch):
     monkeypatch.setattr(fulfil, "notify", unavailable)
     order = fulfil.order_from_session(session())
     fulfil.notify_customer_preview(None, "sk", order, SHOP, uploads()[0], "https://blob.example/p")
+
+
+def test_customer_preview_is_downsampled_from_the_production_artwork(tmp_path):
+    print_file = tmp_path / "print.png"
+    Image.new("RGB", (4961, 3508), "red").save(print_file)
+    output = fulfil.preview_from_print(print_file, tmp_path / "preview.png")
+    with Image.open(output) as preview:
+        assert preview.size == (1600, 1131)
+        assert preview.getpixel((800, 500)) == (255, 0, 0)
+    with Image.open(print_file) as original:
+        assert original.size == (4961, 3508)
