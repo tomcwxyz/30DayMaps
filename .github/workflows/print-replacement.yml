@@ -1,0 +1,48 @@
+name: Manual verified print replacement
+on:
+  workflow_dispatch:
+    inputs:
+      payment:
+        description: Original Stripe payment intent ID (pi_...)
+        required: true
+      artwork_sha256:
+        description: SHA-256 of the independently verified production PNG
+        required: true
+run-name: Manual verified print replacement
+permissions:
+  contents: read
+concurrency:
+  group: replacement-${{ inputs.payment }}
+  cancel-in-progress: false
+jobs:
+  replacement:
+    if: github.ref == 'refs/heads/main' && vars.PRINT_ORDERS == 'on'
+    environment: print-orders
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 177db4aa60b628738d3290980f87f660d7e2bd10
+          path: original-renderer
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: python -m pip install -e ./original-renderer playwright
+      - run: npm ci --prefix original-renderer/web/footprints --omit=dev --no-audit --no-fund
+      - run: python -m playwright install --with-deps chromium
+      - name: Render and submit only if the artwork matches
+        working-directory: original-renderer
+        env:
+          ORIGINAL_PAYMENT: ${{ inputs.payment }}
+          EXPECTED_SHA256: ${{ inputs.artwork_sha256 }}
+          STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
+          PRODIGI_API_KEY: ${{ secrets.PRODIGI_API_KEY }}
+          PRODIGI_ENV: ${{ vars.PRODIGI_ENV || 'sandbox' }}
+          BLOB_READ_WRITE_TOKEN: ${{ secrets.BLOB_READ_WRITE_TOKEN }}
+        run: python -u ../maps/replacement.py
