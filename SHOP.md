@@ -8,20 +8,20 @@ Customers design a print on the web page and choose a **printed copy** or a **di
 
 1. **Pay.** `web/footprints/api/checkout.js` checks the design, prices it from `shop.json` and opens Stripe Checkout. The design's **recipe** is saved on the payment.
 2. **Start.** Stripe calls `api/stripe-webhook.js`. It re-checks the event with Stripe (so a forged call can't start a print) and starts the **Print order** workflow with the Checkout session ID.
-3. **Render.** `python -m maps.fulfil prepare` renders the 300 dpi print, stores it in the private Vercel Blob store, and saves a week-long preview link on the payment in Stripe (`print_preview`).
+3. **Render.** `python -m maps.fulfil prepare` renders the 300 dpi print, stores it in the private Vercel Blob store, and saves a temporary preview link on the payment in Stripe (`print_preview`). The preview is downsampled from the actual production PNG. The customer receives it automatically; no response is required.
 4. **Approve.** The workflow pauses for your approval. GitHub emails you; check the preview link on the payment in Stripe, then press **Approve and deploy** on the run.
 5. **Print.** `python -m maps.fulfil submit` gives Prodigi a three-day link to the print file and creates the order. It's keyed to the Stripe payment, so the same order can't be printed twice. The Prodigi order ID is saved on the payment (`prodigi_order`).
-6. **Track.** The daily **Print orders check** saves the tracking link on the payment once Prodigi ships it, deletes the print file, and fails (so GitHub emails you) if an order has a problem or has waited over two days for approval.
+6. **Track.** The daily **Print orders check** saves the tracking link on the payment once Prodigi ships it, retains the original print for 90 days and its preview for 365 days after dispatch, and fails (so GitHub emails you) if an order has a problem or has waited over two days for approval.
 
 **Digital files.** The same workflow renders a PNG (at least 7,016 pixels on the long side, so sharp printed up to A2, whatever paper size was chosen) and a vector PDF, stores both in Vercel Blob and emails the customer links through Resend. The links go to the shop's `/api/download`, which checks they're genuine and in date (signed with `DOWNLOAD_SECRET`) and then hands out a short-lived link to the file. They work for `digital.link_days` (30 by default); the daily check deletes the files after that. Digital orders skip approval because the file only goes to the buyer. Checkout shows `digital_note`, which says the file is sent straight away and the 14-day cancellation right ends once it's sent. UK law requires the buyer's express agreement to that, so check the wording suits you.
 
 **Approval email.** Each print order also emails you (`SHOP_OWNER_EMAIL`, or `SHOP_REPLY_TO` if that's unset) an "Approve this print?" message with the preview image, the customer's words and the size, and a button to the GitHub run. It only goes to you; nothing personal appears in the public GitHub logs. Rejecting a run stops the order there: refund the customer in Stripe and reply to them.
 
-**Customer emails.** Print buyers get an "Order received" email when the order starts and an "On its way" email with the tracking link when Prodigi ships it (sent by the daily check, so up to a day after dispatch). Both go through Resend from `SHOP_EMAIL_FROM`; a failed email is noted in the run log but never holds up the order. Turn on Stripe's own receipts too, for the payment itself.
+**Customer emails.** Print buyers get an "Order received" email when the order starts a "Your print preview" email once the artwork is rendered, and an "On its way" email with the tracking link when Prodigi ships it (sent by the daily check, so up to a day after dispatch). All go through Resend from `SHOP_EMAIL_FROM`; a failed email is noted in the run log but never holds up the order. Turn on Stripe's own receipts too, for the payment itself.
 
 Stripe is the record: each payment's metadata shows `print_status` and any `print_error`.
 
-**Privacy.** This repository is public, so its Actions logs are public too. The workflows print no names, addresses, emails or map titles, and upload no files to GitHub. Detail stays in Stripe. Print files sit in a private Vercel Blob store that can only be read through signed, time-limited links, and are deleted after shipping.
+**Privacy.** This repository is public, so its Actions logs are public too. The workflows print no names, addresses, emails or map titles, and upload no files to GitHub. Detail stays in Stripe. Print files sit in a private Vercel Blob store that can only be read through signed, time-limited links, with artwork retained for 90 days and previews for 365 days after dispatch. Stripe retains the file paths until expiry, SHA-256 of the production file, renderer commit, dispatch timestamp and supplier order/product references. Customer links are temporary and give access only to the preview, not the full-resolution file. Already-deleted files cannot be recovered by this change.
 
 ## Setting it up
 
@@ -55,7 +55,7 @@ You need accounts with Stripe, Prodigi and Vercel. Do it all in test mode first.
 ## Testing, then going live
 
 1. With Stripe test keys and the Prodigi sandbox, order a print using Stripe's test card `4242 4242 4242 4242`. Then buy a digital file the same way, using your own email address.
-2. Check: the Print order run starts, the preview link appears on the test payment, approving sends a sandbox order to Prodigi, and `prodigi_order` appears on the payment. For the digital file, check the email arrives and both links download.
+2. Check: the Print order run starts, the preview link appears on the test payment, the customer receives the preview without any approval requirement, owner approval sends a sandbox order to Prodigi, and `prodigi_order` appears on the payment. For the digital file, check the email arrives and both links download.
 3. To go live: switch Vercel's and GitHub's `STRIPE_SECRET_KEY` to live keys, add a live Stripe webhook, put a live `PRODIGI_API_KEY` in GitHub, and set the variable `PRODIGI_ENV` = `live`.
 
 ## When something goes wrong
